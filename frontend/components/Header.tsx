@@ -68,13 +68,26 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-line bg-surface/95 backdrop-blur">
+      <header
+        className={`sticky top-0 z-50 border-b backdrop-blur transition-colors duration-300 ${
+          pathname === '/'
+            ? 'border-transparent bg-rx-paper/85'
+            : 'border-line bg-surface/95'
+        }`}
+      >
         <div className="quest-container flex h-16 items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2" aria-label="ROOIEE home">
-            <span className="grid h-9 w-9 place-items-center rounded-pill bg-brand-500 text-base font-heavy text-white">
-              Q
+          <Link href="/" className="group flex items-center gap-2" aria-label="ROOIEE home">
+            <span
+              className="grid h-9 w-9 place-items-center rounded-[13px] font-display text-lg font-bold text-rx-ink transition-transform duration-500 group-hover:rotate-12"
+              style={{
+                background: 'linear-gradient(135deg,#C9F36B,#7777F7 55%,#FF8A72)',
+              }}
+            >
+              R
             </span>
-            <span className="text-lg font-heavy tracking-tight text-ink-900">ROOIEE</span>
+            <span className="font-display text-lg font-bold tracking-[-.05em] text-rx-ink">
+              ROOIEE
+            </span>
           </Link>
 
           <nav className="hidden items-center gap-8 md:flex" aria-label="Main navigation">
@@ -82,9 +95,9 @@ export default function Header() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`text-sm font-medium transition-colors hover:text-brand-500 ${
+                className={`text-sm font-medium transition-colors hover:text-rx-blue ${
                   pathname === item.href
-                    ? 'text-brand-500'
+                    ? 'text-rx-blue'
                     : 'text-ink-600'
                 }`}
               >
@@ -95,8 +108,8 @@ export default function Header() {
               <>
                 <Link
                   href="/profile#ledger"
-                  className={`text-sm font-medium transition-colors hover:text-brand-500 ${
-                    pathname === '/profile' ? 'text-brand-500' : 'text-ink-600'
+                  className={`text-sm font-medium transition-colors hover:text-rx-blue ${
+                    pathname === '/profile' ? 'text-rx-blue' : 'text-ink-600'
                   }`}
                 >
                   我的积分
@@ -104,8 +117,8 @@ export default function Header() {
                 {role === 'admin' && (
                   <Link
                     href="/admin/tasks"
-                    className={`text-sm font-medium transition-colors hover:text-brand-500 ${
-                      pathname.startsWith('/admin') ? 'text-brand-500' : 'text-ink-600'
+                    className={`text-sm font-medium transition-colors hover:text-rx-blue ${
+                      pathname.startsWith('/admin') ? 'text-rx-blue' : 'text-ink-600'
                     }`}
                   >
                     运营后台
@@ -119,7 +132,7 @@ export default function Header() {
             <button
               type="button"
               onClick={openPost}
-              className="quest-btn quest-btn-primary hidden text-sm sm:inline-flex"
+              className="rx-btn rx-btn-ink hidden text-sm sm:inline-flex"
             >
               + Post a quest
             </button>
@@ -127,7 +140,7 @@ export default function Header() {
             {authed ? (
               <Link
                 href="/profile"
-                className="grid h-10 w-10 place-items-center rounded-pill bg-brand-50 text-sm font-heavy text-brand-600 ring-2 ring-brand-100 transition hover:ring-brand-500"
+                className="grid h-10 w-10 place-items-center rounded-full bg-rx-lime text-sm font-bold text-rx-ink ring-2 ring-rx-lime/40 transition hover:ring-rx-blue"
                 aria-label="My profile"
               >
                 AE
@@ -136,7 +149,7 @@ export default function Header() {
               <>
                 <Link
                   href="/login"
-                  className="hidden text-sm font-medium text-ink-600 transition hover:text-brand-500 sm:inline"
+                  className="hidden text-sm font-medium text-ink-600 transition hover:text-rx-blue sm:inline"
                 >
                   Log in
                 </Link>
@@ -193,7 +206,7 @@ export default function Header() {
             <button
               type="button"
               onClick={openPost}
-              className="quest-btn quest-btn-primary mt-2 w-full text-sm"
+              className="rx-btn rx-btn-ink mt-2 w-full text-sm"
             >
               + Post a quest
             </button>
@@ -227,10 +240,10 @@ export default function Header() {
         <button
           type="button"
           onClick={openPost}
-          className="flex flex-col items-center gap-1 py-2 text-[11px] text-brand-600"
+          className="flex flex-col items-center gap-1 py-2 text-[11px] text-rx-blue"
           aria-label="Post a quest"
         >
-          <span className="grid h-9 w-9 place-items-center rounded-pill bg-brand-500 text-xl text-white">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-rx-blue text-xl text-white">
             +
           </span>
           Post

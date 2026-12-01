@@ -148,8 +148,24 @@ npm run typecheck
 
 ---
 
-## 七、下一步
+## 七、品牌视觉与交互系统（2026-12-02 重构）
 
-W4 打通了「提交凭证 → L1-L7 评分 → 分档 → 人工审核队列」完整防作弊链路，这是"任务→验证→积分"闭环的技术核心。下一个 Sprint（W5）是 **ledger 积分账本（事务/幂等/对账）+ 虚拟盲盒开箱 + 运营后台管理**——打通后核心闭环端到端跑通（M2 里程碑）。
+依据《ROOIEE — Brand Philosophy & Visual Design Brief》落地，方向：**PLAYFUL PREMIUM × COLORFUL DIGITAL PLAYGROUND × MODERN LIFESTYLE EDITORIAL**。
 
-> **复访钩子**：W5 开工后回来，我可调度研发产出积分账本代码骨架（append-only账本+防双花+对账脚本）并接入审核通过→发积分链路；也可以先做一次前后端本地联调演示，让你看见提交→评分→审核的真实交互。
+- **设计系统**：`app/globals.css` 的 `--rx-*` 变量（Brief §06 的 14 色）+ `tailwind.config.ts` 的 `rx` 色族；字体 Space Grotesk（标题/大字）+ Inter（正文），在 `layout.tsx` 以 `<link>` 引入并保留系统字体回退。原有 `--brand-*` / `quest-*` 令牌完整保留，功能页不受影响。
+- **几何语言**：`components/playground/Geometry.tsx` —— 3D 立方体、球体、环、拱门、隧道、四角星、异形徽章、Hero 组合，全部 CSS/SVG，零图片零依赖。
+- **动效组件**：`components/playground/Motion.tsx` —— 滚动显现、3D tilt、磁吸按钮、双向跑马灯、数字计数、滚动进度、鼠标光晕、彩带、动画进度条；统一支持 `prefers-reduced-motion`。
+- **首页叙事**：Hero 主视觉（鼠标视差 + 点击彩带）→ 双跑马灯 → 品牌宣言 → 6 价值观 → DISCOVER→PLAY→EXPLORE→CONNECT→COLLECT sticky 滚动章节 → 倾斜任务卡 → Mystery Drops → 徽章墙 → 社区编辑卡 → 数字统计 → 终章 CTA。
+- **全局框架**：Header logo 改品牌渐变「R」、首页透明化导航；Footer 改深色品牌页脚 + 六色渐变条。
+
+> 社区卡片的渐变块是 `app/page.tsx` 中标注的 photography slot，取得授权的真实生活摄影后替换即可（Brief §09）。
+
+## 八、下一步
+
+W5 已完成并打通 M2 核心闭环，本机预览环境已部署（Cursor + GitHub）。下一步 **W6 归因埋点 + 通知 + 第三方降级 + 全功能联调**：
+
+1. 首页与任务广场仍渲染 `MOCK_TASKS`，W6 联调时切 `api.listTasks`（技术债⑨）。
+2. `auto_approve` 自动审批路径尚未纳入自动发奖（技术债⑧）。
+3. 创始人侧 P0 账号（AWS / SendGrid / Google Maps）就绪后填真实配置。
+
+> **复访钩子**：回来时告诉我先做 W6 的真实 API 联调演示，还是继续补齐视觉资产（真实摄影 / 3D 插画 / logo 三概念 / 移动端首页）。

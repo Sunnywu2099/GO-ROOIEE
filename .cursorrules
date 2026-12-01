@@ -26,3 +26,10 @@ TEST GATES
 - cd frontend && npm run build  (must be 0 errors)
 - Never modify existing tests to make them pass; never change requirements.txt or package.json without an explicit decision.
 - Do NOT run `npm run build` while `next dev` is running: both use frontend/.next and the dev server will start returning 500. If it happens, stop the dev server and restart it (no need to delete anything).
+
+BRAND SYSTEM (added 2026-12-02, from the ROOIEE Brand & Visual Design Brief)
+- Homepage uses the rx-* layer in app/globals.css + the `rx` colors in tailwind.config.ts (14-color palette). NEVER remove --brand-* / quest-* tokens: all functional pages still depend on them.
+- Motion + geometry primitives live in components/playground/{Motion,Geometry}.tsx. Reuse them instead of adding animation libraries. Every effect must respect prefers-reduced-motion.
+- Typography: Space Grotesk for display/headlines, Inter for body; linked in app/layout.tsx with system fallbacks (no build-time font download).
+- app/page.tsx is a client component with a long scroll narrative. Keep section ids such as #how intact (Header links to them). Community cards are photography slots for licensed lifestyle imagery.
+- Direction: PLAYFUL PREMIUM, colorful but art-directed, playful not childish, human not corporate. Avoid generic SaaS/gaming visuals and single-accent-color designs.

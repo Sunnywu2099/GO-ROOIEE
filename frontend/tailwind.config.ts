@@ -13,6 +13,24 @@ const config: Config = {
       // 使用 RGB 通道变量，使 bg-ink-900/60 等透明度修饰符正常生效；
       // 通道值与 globals.css 的 02 §3 hex 令牌一一对应。
       colors: {
+        // ROOIEE Brand Brief §06 — flexible multi-color system.
+        // Existing brand/ink/surface tokens above stay for the functional pages.
+        rx: {
+          paper: '#F7F6F0',
+          ink: '#191C23',
+          lime: '#C9F36B',
+          blue: '#7777F7',
+          coral: '#FF8A72',
+          gold: '#F4C96B',
+          orange: '#FF9D42',
+          pink: '#F28BBE',
+          sky: '#83D5F5',
+          lavender: '#B8A3F5',
+          mint: '#A8E6C2',
+          yellow: '#FFE16B',
+          tomato: '#F15B4A',
+          lilac: '#E5DDF9',
+        },
         brand: {
           50: 'rgb(var(--brand-50-rgb) / <alpha-value>)',
           100: 'rgb(var(--brand-100-rgb) / <alpha-value>)',
@@ -42,6 +60,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['var(--font-sans)'],
+        display: ['var(--font-display)'],
         num: ['var(--font-num)'],
       },
       borderRadius: {
