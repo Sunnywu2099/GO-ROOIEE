@@ -23,14 +23,21 @@ import type {
   BlindboxProgress,
   BlindboxTier,
   CreateExportBody,
+  DependencyHealth,
   ErrorResponse,
+  EventsSummary,
+  EventsSummaryQuery,
+  EventTrackBody,
   ExportJob,
+  FeatureFlag,
   LedgerAdjustResult,
   LedgerBalance,
   LedgerEntry,
   LedgerQuery,
   LedgerReconcile,
   LoginResult,
+  NotificationOutbox,
+  NotificationsQuery,
   PageMeta,
   RewardConfigBody,
   SubmissionCreateResult,
@@ -42,6 +49,9 @@ import type {
   UploadContentType,
   User,
   UserPatchBody,
+  UtmReportBody,
+  UtmSession,
+  UtmSessionsQuery,
 } from './types';
 
 export const API_PREFIX = '/api/v1';
@@ -419,6 +429,87 @@ export const adminApi = {
         to: query.to,
       },
     });
+  },
+
+  /* --------------------- W6 · 后台可观测 --------------------- */
+  utmSessions(query: UtmSessionsQuery = {}) {
+    return request<ListResult<UtmSession>>('GET', '/admin/utm-sessions', {
+      auth: true,
+      query: {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 20,
+        utm_campaign: query.utm_campaign,
+      },
+    });
+  },
+
+  eventsSummary(query: EventsSummaryQuery = {}) {
+    return request<EventsSummary>('GET', '/admin/events/summary', {
+      auth: true,
+      query: {
+        event_name: query.event_name,
+        from: query.from,
+        to: query.to,
+      },
+    });
+  },
+
+  notifications(query: NotificationsQuery = {}) {
+    return request<ListResult<NotificationOutbox>>('GET', '/admin/notifications', {
+      auth: true,
+      query: {
+        page: query.page ?? 1,
+        pageSize: query.pageSize ?? 20,
+        status: query.status,
+        channel: query.channel,
+      },
+    });
+  },
+
+  featureFlags() {
+    return request<{ items: FeatureFlag[] }>('GET', '/admin/feature-flags', {
+      auth: true,
+    });
+  },
+
+  patchFeatureFlag(key: string, enabled: boolean) {
+    return request<FeatureFlag>(
+      'PATCH',
+      `/admin/feature-flags/${encodeURIComponent(key)}`,
+      { auth: true, body: { enabled } },
+    );
+  },
+};
+
+/* ============================ W6 API 分组 ============================ */
+
+/** 任务联调分组：与既有 api 对象同口径，供 W6 页面统一调用 */
+export const taskApi = {
+  listTasks(query: TaskQuery = {}) {
+    return api.listTasks(query);
+  },
+  getTask(id: number) {
+    return api.getTask(id);
+  },
+  acceptTask(id: number, idempotencyKey?: string) {
+    return api.acceptTask(id, idempotencyKey);
+  },
+};
+
+/** 埋点上报：公开端点，无需登录；写请求由 request() 自动注入 Idempotency-Key */
+export const trackingApi = {
+  reportUtm(body: UtmReportBody) {
+    return request<{ accepted: boolean }>('POST', '/tracking/utm', { body });
+  },
+  track(body: EventTrackBody) {
+    return request<{ accepted: boolean }>('POST', '/events', { body });
+  },
+};
+
+/** 系统健康：公开端点，无需 admin */
+export const systemApi = {
+  dependencies() {
+    return request<{ items: DependencyHealth[] }>('GET', '/health/dependencies');
   },
 };
 

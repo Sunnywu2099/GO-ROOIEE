@@ -6,8 +6,10 @@ import { useEffect, useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
 import LoginWall from '@/components/LoginWall';
+import { taskApi } from '@/lib/api';
+import { track } from '@/lib/analytics';
 import { isAuthenticated, triggerLoginWall } from '@/lib/auth';
-import { MOCK_TASKS, type MockTask } from '@/lib/types';
+import { MOCK_TASKS, toDisplayTask, type MockTask } from '@/lib/types';
 
 function dueLabel(iso: string): string {
   const days = Math.max(
@@ -21,9 +23,11 @@ function dueLabel(iso: string): string {
 export default function TaskDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const task = MOCK_TASKS.find((item) => item.id === Number(params.id)) as
-    | MockTask
-    | undefined;
+  const taskId = Number(params.id);
+  // W6：真实 GET /tasks/{id} 优先，MOCK_TASKS 作为首屏/失败降级值
+  const [task, setTask] = useState<MockTask | null>(
+    () => MOCK_TASKS.find((item) => item.id === taskId) ?? null,
+  );
 
   const [authed, setAuthed] = useState(false);
   const [wallOpen, setWallOpen] = useState(false);
@@ -34,7 +38,23 @@ export default function TaskDetailPage() {
     setAuthed(isAuthenticated());
   }, []);
 
-  // TODO 接真实 API：api.getTask(Number(params.id))，404 → 下方友好页，失败 → ErrorState
+  useEffect(() => {
+    if (!Number.isFinite(taskId)) return;
+    let active = true;
+    const skinIndex = MOCK_TASKS.findIndex((item) => item.id === taskId);
+    taskApi
+      .getTask(taskId)
+      .then((detail) => {
+        if (active) setTask(toDisplayTask(detail, skinIndex >= 0 ? skinIndex : 0));
+      })
+      .catch(() => {
+        /* 保留 fallback，页面不白屏 */
+      });
+    track('task_viewed', { task_id: taskId });
+    return () => {
+      active = false;
+    };
+  }, [taskId]);
   if (loadError) {
     return (
       <div className="quest-container py-10">

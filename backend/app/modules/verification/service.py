@@ -15,7 +15,9 @@ from app.models.submission import Submission, SubmissionStatus
 from app.models.task import Task
 from app.models.user import User, UserRole
 from app.models.verification import ReviewDecision, Verification, VerificationDecision
+from app.modules.events import service as events_service
 from app.modules.ledger.service import post_entry
+from app.modules.notification import service as notification_service
 from app.modules.verification.scoring import score_submission
 
 STATUS_BY_DECISION: dict[VerificationDecision, SubmissionStatus] = {
@@ -33,6 +35,29 @@ SCORE_FIELDS = (
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _after_approval(db: Session, submission: Submission, *, auto: bool) -> None:
+    """Best-effort W6 side effects after the approval has committed.
+
+    North-star emission and the outbox write must never roll back or block the
+    review / auto-approve chain, so each step is isolated and swallowed.
+    """
+    try:
+        events_service.emit_submission_approved(db, submission.id, submission.user_id)
+    except Exception:  # noqa: BLE001 - analytics must not break the approval
+        db.rollback()
+    try:
+        user = db.get(User, submission.user_id)
+        notification_service.enqueue_notification(
+            db,
+            channel="email",
+            template="submission_approved",
+            recipient=user.email if user is not None else str(submission.user_id),
+            payload={"submission_id": submission.id, "auto_approved": auto},
+        )
+    except Exception:  # noqa: BLE001 - outbox must not break the approval
+        db.rollback()
 
 
 def _previous_submissions(db: Session, submission: Submission) -> list[Submission]:
@@ -84,9 +109,28 @@ def run_scoring(db: Session, submission: Submission) -> Verification:
         db.add(computed)
         verification = computed
 
-    submission.status = STATUS_BY_DECISION[verification.decision]
+    decision = VerificationDecision(verification.decision)
+    submission.status = STATUS_BY_DECISION[decision]
     submission.version += 1
+    if decision == VerificationDecision.auto_approve:
+        # Technical debt #8: auto_approve pays the task reward in the SAME
+        # transaction, with the SAME idempotency key as review(approve), so a
+        # later manual review or a re-score can never pay twice.
+        reward = task.reward_points if task is not None else 0
+        post_entry(
+            db,
+            user_id=submission.user_id,
+            entry_type=LedgerEntryType.earn_task.value,
+            amount=reward,
+            reference_type="submission",
+            reference_id=submission.id,
+            idempotency_key=f"earn-task-submission-{submission.id}",
+            memo=f"auto-approve task reward for submission #{submission.id}",
+            commit=False,
+        )
     db.commit()
+    if decision == VerificationDecision.auto_approve:
+        _after_approval(db, submission, auto=True)
     return verification
 
 
@@ -225,6 +269,8 @@ def review(
             submission.status = SubmissionStatus.rejected
     submission.version += 1
     db.commit()
+    if decision == ReviewDecision.approve:
+        _after_approval(db, submission, auto=False)
     return verification, submission
 
 

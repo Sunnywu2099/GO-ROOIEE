@@ -35,7 +35,9 @@ import {
   GeoSphere,
   HeroPlayground,
 } from '@/components/playground/Geometry';
-import { MOCK_BLIND_PROGRESS, MOCK_TASKS } from '@/lib/types';
+import { MOCK_BLIND_PROGRESS, MOCK_TASKS, toDisplayTask } from '@/lib/types';
+import { taskApi } from '@/lib/api';
+import { track } from '@/lib/analytics';
 
 /* ------------------------------- content ------------------------------- */
 
@@ -194,8 +196,38 @@ export default function HomePage() {
   const onStepActive = useCallback((index: number) => setActiveStep(index), []);
   const { burst, layer } = useConfetti();
 
+  // W6：任务卡片数据源 —— 真实 GET /tasks 前 3 条优先，MOCK_TASKS 作为首屏/降级值
+  const [questTasks, setQuestTasks] = useState(MOCK_TASKS.slice(0, 3));
+  useEffect(() => {
+    let active = true;
+    taskApi
+      .listTasks({ page: 1, pageSize: 3 })
+      .then((result) => {
+        if (active && result.items.length > 0) {
+          setQuestTasks(
+            result.items.slice(0, 3).map((task, index) => toDisplayTask(task, index)),
+          );
+        }
+      })
+      .catch(() => {
+        /* 首屏保留 MOCK_TASKS，不白屏 */
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const celebrate = (event: ReactMouseEvent<HTMLElement>) => {
     burst(event.clientX, event.clientY);
+  };
+
+  const trackLandingClick = (target: string) => {
+    track('landing_click', { target });
+  };
+
+  const celebrateAndTrack = (target: string) => (event: ReactMouseEvent<HTMLElement>) => {
+    celebrate(event);
+    track('landing_click', { target });
   };
 
   const onHeroMove = (event: ReactPointerEvent<HTMLElement>) => {
@@ -290,12 +322,12 @@ export default function HomePage() {
               style={{ animation: 'rx-reveal-up .9s cubic-bezier(.16,1,.3,1) .36s both' }}
             >
               <Magnetic>
-                <Link href="/tasks" onClick={celebrate} className="rx-btn rx-btn-ink">
+                <Link href="/tasks" onClick={celebrateAndTrack('hero_start_exploring')} className="rx-btn rx-btn-ink">
                   Start exploring <span aria-hidden>↗</span>
                 </Link>
               </Magnetic>
               <Magnetic strength={0.18}>
-                <Link href="#how" className="rx-btn rx-btn-ghost">
+                <Link href="#how" onClick={() => trackLandingClick('hero_how_it_works')} className="rx-btn rx-btn-ghost">
                   See how it works
                 </Link>
               </Magnetic>
@@ -383,6 +415,7 @@ export default function HomePage() {
             </p>
             <Link
               href="/tasks"
+              onClick={() => trackLandingClick('manifesto_find_first_quest')}
               className="mt-8 inline-flex items-center gap-2 border-b-2 border-rx-lime pb-1 font-display text-sm font-bold text-rx-lime transition hover:gap-4"
             >
               FIND YOUR FIRST QUEST <span aria-hidden>↗</span>
@@ -505,6 +538,7 @@ export default function HomePage() {
               </div>
               <Link
                 href="/tasks"
+                onClick={() => trackLandingClick('quests_see_all')}
                 className="rx-btn rx-btn-ink"
               >
                 See all quests <span aria-hidden>↗</span>
@@ -513,7 +547,7 @@ export default function HomePage() {
           </Reveal>
 
           <div className="grid gap-6 md:grid-cols-3">
-            {MOCK_TASKS.slice(0, 3).map((task, index) => {
+            {questTasks.map((task, index) => {
               const tone = QUEST_TONES[index];
               return (
                 <Reveal key={task.id} delay={index * 100} variant="pop">
@@ -626,6 +660,7 @@ export default function HomePage() {
             <Magnetic>
               <Link
                 href="/blindbox"
+                onClick={() => trackLandingClick('mystery_open_drop')}
                                className="rx-btn rx-btn-ink mt-8"
               >
                 Open a Mystery Drop <span aria-hidden>↗</span>
@@ -772,12 +807,12 @@ export default function HomePage() {
             </p>
             <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
               <Magnetic>
-                <Link href="/login?mode=signup" onClick={celebrate} className="rx-btn rx-btn-lime">
+                <Link href="/login?mode=signup" onClick={celebrateAndTrack('join_playground')} className="rx-btn rx-btn-lime">
                   Join the playground <span aria-hidden>↗</span>
                 </Link>
               </Magnetic>
               <Magnetic strength={0.18}>
-                <Link href="/tasks" className="rx-btn rx-btn-ghost">
+                <Link href="/tasks" onClick={() => trackLandingClick('final_browse_quests')} className="rx-btn rx-btn-ghost">
                   Browse quests first
                 </Link>
               </Magnetic>

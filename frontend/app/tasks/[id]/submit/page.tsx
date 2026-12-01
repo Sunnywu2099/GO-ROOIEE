@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import SubmissionForm from '@/components/SubmissionForm';
 import { api } from '@/lib/api';
+import { track } from '@/lib/analytics';
 import { MOCK_TASKS, type MockTask, type TaskDetail } from '@/lib/types';
 
 function dueLabel(iso: string): string {
@@ -93,7 +94,11 @@ export default function SubmitPage() {
         least 10 characters. Verification takes up to 48h.
       </p>
 
-      <SubmissionForm taskId={taskId} taskLocation={task.location} />
+      <SubmissionForm
+        taskId={taskId}
+        taskLocation={task.location}
+        onSubmitted={() => track('submission_submitted', { task_id: taskId })}
+      />
     </div>
   );
 }

@@ -28,6 +28,8 @@ interface SubmissionFormProps {
   taskId: number;
   /** 任务坐标，用于前端距离提示（不硬拒） */
   taskLocation?: GeoPoint;
+  /** W6：提交成功回调（仅用于埋点，不参与提交链路） */
+  onSubmitted?: () => void;
 }
 
 type Phase = 'idle' | 'uploading' | 'submitting';
@@ -37,6 +39,7 @@ type FieldErrors = { photo?: string; gps?: string; text?: string };
 export default function SubmissionForm({
   taskId,
   taskLocation,
+  onSubmitted,
 }: SubmissionFormProps) {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [wallOpen, setWallOpen] = useState(false);
@@ -133,6 +136,7 @@ export default function SubmissionForm({
         newIdempotencyKey(),
       );
       setResult(created);
+      onSubmitted?.();
       try {
         window.localStorage.removeItem(draftKey);
       } catch {

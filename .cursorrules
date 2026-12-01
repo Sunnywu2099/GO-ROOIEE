@@ -22,8 +22,8 @@ STILL MOCKED (W6 scope)
 - frontend/app/page.tsx and app/tasks/page.tsx still render MOCK_TASKS from lib/types.ts; wire them to api.listTasks during W6 integration. Do not silently delete the mock data before that work is done.
 
 TEST GATES
-- backend/.venv/bin/python -m pytest -q  (baseline: 92 passing)
-- cd frontend && npm run build  (must be 0 errors)
+- backend/.venv/bin/python -m pytest -q  (baseline: 110 passing after W6)
+- cd frontend && npm run build  (must be 0 errors, 17 routes after W6)
 - Never modify existing tests to make them pass; never change requirements.txt or package.json without an explicit decision.
 - Do NOT run `npm run build` while `next dev` is running: both use frontend/.next and the dev server will start returning 500. If it happens, stop the dev server and restart it (no need to delete anything).
 
@@ -33,3 +33,11 @@ BRAND SYSTEM (added 2026-12-02, from the ROOIEE Brand & Visual Design Brief)
 - Typography: Space Grotesk for display/headlines, Inter for body; linked in app/layout.tsx with system fallbacks (no build-time font download).
 - app/page.tsx is a client component with a long scroll narrative. Keep section ids such as #how intact (Header links to them). Community cards are photography slots for licensed lifestyle imagery.
 - Direction: PLAYFUL PREMIUM, colorful but art-directed, playful not childish, human not corporate. Avoid generic SaaS/gaming visuals and single-accent-color designs.
+
+W6 OBSERVABILITY & COMPLIANCE (added 2026-12-02)
+- Cookie consent is a compliance HARD GATE: lib/analytics.ts must send NO request (utm or events) until hasConsent() is true. Server also drops consent_given=false reports without persisting.
+- North-star metric = `submission_approved` count, emitted SERVER-SIDE on every manual/auto approval with a deterministic dedup marker. Never count approvals from client-side events.
+- Third-party adapters (Vision/SendGrid/FCM/S3/Maps/PostHog) are stubbed behind feature_flags; local provider writes notification_outbox with status=degraded. Notification failures must NEVER block or roll back the main transaction.
+- Homepage and task pages read real GET /tasks and GET /tasks/{id}; MOCK_TASKS is fallback only. toDisplayTask() maps real tasks onto the mock display skin — visual layer must stay untouched.
+- backend/scripts/seed_demo.py seeds idempotent W6 demo data (utm/events/outbox); re-running it must add 0 rows.
+- Run `alembic upgrade head` after pulling W6 (migration 0004 creates 4 new tables).

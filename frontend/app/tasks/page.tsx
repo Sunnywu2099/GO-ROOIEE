@@ -6,10 +6,11 @@ import ErrorState from '@/components/ErrorState';
 import Loading from '@/components/Loading';
 import LoginWall from '@/components/LoginWall';
 import TaskCard from '@/components/TaskCard';
+import { taskApi } from '@/lib/api';
 import { triggerLoginWall } from '@/lib/auth';
-import { MOCK_TASKS } from '@/lib/types';
+import { MOCK_TASKS, toDisplayTask } from '@/lib/types';
 
-// TODO 接真实 API：替换为 api.listTasks({ page, pageSize: 20, min_points, deadline_before })
+// W6：已接真实 GET /tasks（见下方 useEffect），MOCK_TASKS 仅作失败降级。
 // Sprint1 演示分页用 4/页；生产固定 20（对齐 01 §1.2 / 02 P-02）。
 const PAGE_SIZE = 4;
 
@@ -25,9 +26,28 @@ export default function TasksPage() {
   const [preview, setPreview] = useState<ViewState>('auto');
   const [loading, setLoading] = useState(true);
   const [wallOpen, setWallOpen] = useState(false);
+  // W6：真实 API 优先，失败降级 MOCK_TASKS（保留现有筛选 UI 与视觉）
+  const [source, setSource] = useState(MOCK_TASKS);
+
+  useEffect(() => {
+    let active = true;
+    taskApi
+      .listTasks({ page: 1, pageSize: 20 })
+      .then((result) => {
+        if (active && result.items.length > 0) {
+          setSource(result.items.map((task, index) => toDisplayTask(task, index)));
+        }
+      })
+      .catch(() => {
+        /* 保留 MOCK_TASKS 降级 */
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
-    let list = MOCK_TASKS.filter((task) => {
+    let list = source.filter((task) => {
       if (minPoints && task.reward_points < Number(minPoints)) return false;
       if (deadline && new Date(task.deadline_at) > new Date(deadline)) return false;
       return true;
@@ -36,7 +56,7 @@ export default function TasksPage() {
       list = [...list].sort((a, b) => b.reward_points - a.reward_points);
     }
     return list;
-  }, [minPoints, deadline, sort]);
+  }, [minPoints, deadline, sort, source]);
 
   useEffect(() => {
     setLoading(true);

@@ -14,11 +14,41 @@ from app.core.security import (
     verify_password,
 )
 from app.models.user import User, UserStatus
+from app.modules.events import service as events_service
+from app.modules.notification import service as notification_service
+from app.modules.tracking import service as tracking_service
 from app.schemas.user import LoginRequest, RegisterRequest
 
 
 def _normalize_email(email: str) -> str:
     return email.strip().lower()
+
+
+def _after_registration(db: Session, user: User, utm_session_id: str | None) -> None:
+    """Best-effort W6 side effects; a failure never breaks signup.
+
+    Each step commits on its own so a degraded notification/analytics sink
+    cannot roll back the (already committed) user row.
+    """
+    if utm_session_id:
+        try:
+            tracking_service.link_session_to_user(db, utm_session_id, user.id)
+        except Exception:  # noqa: BLE001 - attribution is best-effort
+            db.rollback()
+    try:
+        events_service.emit_register_completed(db, user.id, utm_session_id)
+    except Exception:  # noqa: BLE001 - analytics must not block signup
+        db.rollback()
+    try:
+        notification_service.enqueue_notification(
+            db,
+            channel="email",
+            template="welcome",
+            recipient=user.email,
+            payload={"user_id": user.id},
+        )
+    except Exception:  # noqa: BLE001 - outbox must not block signup
+        db.rollback()
 
 
 def register(db: Session, payload: RegisterRequest) -> User:
@@ -42,6 +72,8 @@ def register(db: Session, payload: RegisterRequest) -> User:
         user.status = UserStatus.active
     db.add(user)
     db.commit()
+    # W6: utm backfill + attribution closure + welcome outbox (all best-effort).
+    _after_registration(db, user, payload.utm_session_id)
     # TODO(Sprint1+): Celery send_verification_email + Redis 60s cooldown.
     return user
 

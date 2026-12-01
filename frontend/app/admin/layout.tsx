@@ -12,6 +12,7 @@ const NAV = [
   { href: '/admin/points', label: '积分管理', icon: '💎' },
   { href: '/admin/rewards', label: '盲盒奖池', icon: '🎁' },
   { href: '/admin/exports', label: '导出与审计', icon: '📤' },
+  { href: '/admin/observability', label: '可观测', icon: '📡' },
 ];
 
 type Access = 'checking' | 'allowed' | 'denied';

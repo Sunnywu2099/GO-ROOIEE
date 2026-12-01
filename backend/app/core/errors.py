@@ -41,6 +41,13 @@ ERROR_CATALOG: dict[int, tuple[int, str]] = {
     60002: (422, "monthly blindbox limit reached (2)"),
     60003: (409, "duplicate ledger entry"),
     60004: (422, "ledger reconciliation difference is not zero"),
+    # W6: tracking / events / notifications / feature flags
+    # 70001 is reserved for a semantically invalid utm session on direct
+    # service calls; HTTP parameter errors still map to the shared 10001.
+    70001: (400, "invalid utm session"),
+    70002: (400, "invalid event name"),
+    70003: (400, "unsupported notification channel"),
+    70004: (404, "feature flag not found"),
     50000: (500, "internal server error"),
 }
 

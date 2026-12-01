@@ -612,3 +612,124 @@ export const MOCK_LEDGER: LedgerEntry[] = [
     created_at: daysFromNow(-6),
   },
 ];
+
+/* =========================== W6 · 埋点 / 归因 / 可观测 =========================== */
+
+/** POST /events 白名单（团长冻结，事件名不得改名） */
+export type TrackedEventName =
+  | 'landing_view'
+  | 'landing_click'
+  | 'video_complete'
+  | 'register_completed'
+  | 'task_published'
+  | 'task_viewed'
+  | 'task_accepted'
+  | 'submission_submitted'
+  | 'submission_approved'
+  | 'blindbox_opened';
+
+/** POST /tracking/utm 请求体 */
+export interface UtmReportBody {
+  session_id: string;
+  landing_path: string;
+  consent_given: boolean;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_term?: string;
+  utm_content?: string;
+  user_id?: number;
+}
+
+/** POST /events 请求体 */
+export interface EventTrackBody {
+  event_name: TrackedEventName;
+  consent_given: boolean;
+  session_id?: string;
+  user_id?: number;
+  properties?: Record<string, unknown>;
+}
+
+/** GET /admin/utm-sessions item */
+export interface UtmSession {
+  id: number;
+  session_id: string;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  landing_path: string;
+  consent_given: boolean;
+  user_id: number | null;
+  created_at: string;
+}
+
+export interface UtmSessionsQuery {
+  page?: number;
+  pageSize?: number;
+  utm_campaign?: string;
+}
+
+/** GET /admin/events/summary */
+export interface EventsSummaryItem {
+  event_name: string;
+  count: number;
+}
+
+export interface EventsSummary {
+  items: EventsSummaryItem[];
+  north_star: { event_name: string; count: number };
+}
+
+export interface EventsSummaryQuery {
+  event_name?: string;
+  from?: string;
+  to?: string;
+}
+
+/** GET /admin/notifications item（通知 outbox） */
+export interface NotificationOutbox {
+  id: number;
+  channel: string;
+  template: string;
+  recipient: string;
+  status: string;
+  provider: string;
+  created_at: string;
+}
+
+export interface NotificationsQuery {
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  channel?: string;
+}
+
+/** GET /admin/feature-flags item + PATCH 返回值 */
+export interface FeatureFlag {
+  key: string;
+  enabled: boolean;
+  description: string;
+}
+
+/** GET /health/dependencies item（公开） */
+export interface DependencyHealth {
+  name: string;
+  configured: boolean;
+  enabled: boolean;
+  status: 'ok' | 'degraded';
+  note: string;
+}
+
+/**
+ * 真实 GET /tasks 返回 Task（无 emoji/distance_km/coverTone），而卡片 JSX 依赖这些
+ * 展示扩展字段。联调时把真实任务覆盖到 mock 展示骨架上：真实数据可见、卡片视觉零改动。
+ */
+export function toDisplayTask(task: Task, index: number): MockTask {
+  const skin = MOCK_TASKS[index % MOCK_TASKS.length];
+  return {
+    ...task,
+    distance_km: skin.distance_km,
+    emoji: skin.emoji,
+    coverTone: skin.coverTone,
+  };
+}

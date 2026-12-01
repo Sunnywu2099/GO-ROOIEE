@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import LoginWall from '@/components/LoginWall';
 import ProgressBar from '@/components/ProgressBar';
 import { ApiError, blindboxApi, newIdempotencyKey } from '@/lib/api';
+import { track } from '@/lib/analytics';
 import { isAuthenticated, triggerLoginWall } from '@/lib/auth';
 import type {
   BlindboxCatalog,
@@ -126,6 +127,7 @@ export default function BlindboxPage() {
     try {
       const opened = await blindboxApi.open(tier, idemKey);
       setResult(opened);
+      track('blindbox_opened', { tier, reward_code: opened.reward_code });
       setShared(false);
       setRetryKey(null);
       void loadPrivate();

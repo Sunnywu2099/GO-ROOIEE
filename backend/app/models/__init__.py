@@ -8,22 +8,35 @@ from app.models.blindbox import (
     BlindboxRarity,
     BlindboxReward,
 )
+from app.models.events import AnalyticsEvent
+from app.models.flags import FeatureFlag
 from app.models.ledger import LedgerEntry, LedgerEntryStatus, LedgerEntryType
+from app.models.notification import (
+    NotificationChannel,
+    NotificationOutbox,
+    NotificationStatus,
+)
 from app.models.submission import SUBMISSION_TRANSITIONS, Submission, SubmissionStatus
 from app.models.task import TASK_TRANSITIONS, Task, TaskStatus
 from app.models.user import User, UserRole, UserStatus
+from app.models.utm import UtmSession
 from app.models.verification import ReviewDecision, Verification, VerificationDecision
 
 __all__ = [
+    "AnalyticsEvent",
     "AuditLog",
     "BlindboxOrder",
     "BlindboxOrderStatus",
     "BlindboxRarity",
     "BlindboxReward",
     "Base",
+    "FeatureFlag",
     "LedgerEntry",
     "LedgerEntryStatus",
     "LedgerEntryType",
+    "NotificationChannel",
+    "NotificationOutbox",
+    "NotificationStatus",
     "SUBMISSION_TRANSITIONS",
     "Submission",
     "SubmissionStatus",
@@ -33,6 +46,7 @@ __all__ = [
     "User",
     "UserRole",
     "UserStatus",
+    "UtmSession",
     "ReviewDecision",
     "Verification",
     "VerificationDecision",

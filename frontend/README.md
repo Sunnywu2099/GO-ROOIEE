@@ -83,3 +83,44 @@ Sprint1 目录按团长派发：`/publish`（IA 为 `/tasks/new`）、`/profile`
 ## 下一步
 
 登录流程目前仍是骨架 token（`app/login/page.tsx`），真实 JWT 后 admin 角色将由 `api.me()` 自动识别；届时可移除所有骨架级占位逻辑。
+
+## W6 前端联调（真实 API 数据源 / 归因 / 埋点 / 可观测）
+
+### 埋点 SDK 与 Cookie 同意（合规硬前置）
+
+- `lib/analytics.ts`：零新增依赖、纯 TS、SSR 安全（`typeof window === 'undefined'` 直接返回）。
+  - `getSessionId()` 读写 `localStorage["rooiee_sid"]`（`crypto.randomUUID()`）；`hasConsent()` / `setConsent(v)` 读写 `rooiee_consent`；`hasConsentDecision()` 判断用户是否已做过选择。
+  - `reportUtm()` 解析 `utm_source/medium/campaign/term/content` + `landing_path`，**仅在已同意时** `POST /tracking/utm`。
+  - `track(eventName, properties?)` **仅在已同意时** `POST /events`；事件名受 `TrackedEventName` 白名单约束；失败 `.catch(() => {})` 静默，绝不阻塞 UI、不产生 unhandled rejection。
+  - `getUtmSessionId()` 供注册回传 `utm_session_id`（未同意返回 `undefined`，不给未授权会话建立归因关联）。
+- `components/CookieConsent.tsx` 挂在 `app/layout.tsx`：固定底部的克制同意条。Accept → 存 `true` → 补发 `reportUtm()` + `track('landing_view')`；「仅必要」→ 只存 `false`，不发任何埋点。状态持久化，做过选择后不再出现。
+- **未同意前不发任何 `/tracking/utm`、`/events` 请求**。
+
+### 真实 API 数据源（技术债⑨）
+
+| 页面 | 改动 |
+|------|------|
+| `app/page.tsx` | 任务卡片渲染数组换成 `GET /tasks` 前 3 条的 state，`MOCK_TASKS` 作首屏/降级值；盲盒进度沿用 `MOCK_BLIND_PROGRESS` 静态占位，**不请求需登录的 `/blindbox/progress`**（游客会 401）。布局 / className / 动效 / 文案零改动 |
+| `app/tasks/page.tsx` | `taskApi.listTasks()` 优先，失败降级 `MOCK_TASKS`；筛选、分页、四态 UI 不变 |
+| `app/tasks/[id]/page.tsx` | `taskApi.getTask(id)` 优先，失败降级 MOCK；`track('task_viewed', {task_id})` |
+| `app/tasks/[id]/submit/page.tsx` | 保留「真实接口优先 + mock 降级」，提交成功回调补 `track('submission_submitted', {task_id})` |
+| `app/blindbox/page.tsx` | 开箱成功补 `track('blindbox_opened', {tier, reward_code})` |
+| `app/login/page.tsx` | 注册回传 `utm_session_id = getUtmSessionId()`，注册登录成功后 `track('register_completed')`；一键演示账号功能不变 |
+| 首页 CTA / Hero | 点击补 `track('landing_click', {target})`（只加 onClick） |
+
+裁决说明：
+
+1. `GET /tasks` 契约描述含 `category`，但 W3 后端 `app/modules/task/router.py` 与现有 `lib/api.ts` 均无该参数。按「不破坏现有构建」原则沿用既有 `page/pageSize/status/near/min_points/max_points/deadline_before`，未新增 `category`。
+2. 真实 `Task` 无 `emoji/distance_km/coverTone`，而 `TaskCard` 与首页卡片 JSX 依赖这些展示字段。故用 `toDisplayTask()` 把真实任务覆盖到 mock 展示骨架上：真实数据（标题/积分/地点/截止/id）可见，卡片视觉零改动。
+
+### 后台可观测页
+
+`app/admin/observability/page.tsx`（侧边导航加「可观测」入口），沿用 `DataTable` / `quest-card` 后台风格：
+
+- 第三方依赖健康：`GET /health/dependencies`（公开），degraded 用醒目标签。
+- Feature Flags：`GET /admin/feature-flags` + `PATCH /admin/feature-flags/{key}` 开关；`Idempotency-Key` 由 `request()` 自动注入。
+- 埋点与北极星：`GET /admin/events/summary`，高亮 `north_star.count`（审核通过提交数）。
+- utm 归因：`GET /admin/utm-sessions` 表格，支持 `utm_campaign` 筛选与分页。
+- 通知 outbox：`GET /admin/notifications` 表格，degraded 状态高亮。
+
+新增 API 分组：`taskApi`、`trackingApi.{reportUtm, track}`、`systemApi.dependencies`，以及 `adminApi.{utmSessions, eventsSummary, notifications, featureFlags, patchFeatureFlag}`；对应类型见 `lib/types.ts` 的 W6 段。所有写接口仍由 `request()` 自动注入 `Idempotency-Key`，admin 接口自动注入 Bearer token。

@@ -10,6 +10,7 @@ import {
   setTokens,
 } from '@/lib/auth';
 import { ApiError, api } from '@/lib/api';
+import { getUtmSessionId, track } from '@/lib/analytics';
 import type { LoginResult } from '@/lib/types';
 
 type Mode = 'login' | 'signup';
@@ -80,12 +81,19 @@ function LoginForm() {
     }
 
     setLoading(true);
+    const isSignup = mode === 'signup';
     try {
       const target = sanitizeReturnTo(getReturnTo() || searchParams.get('next'));
-      if (mode === 'signup') {
-        await api.register({ email, password, redirect_to: target });
+      if (isSignup) {
+        await api.register({
+          email,
+          password,
+          redirect_to: target,
+          utm_session_id: getUtmSessionId(),
+        });
       }
       const result = await api.login({ email, password, redirect_to: target });
+      if (isSignup) track('register_completed');
       finishLogin(result);
     } catch (err) {
       setError(describeError(err));

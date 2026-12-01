@@ -26,9 +26,16 @@ from app.core.security import hash_password, verify_password  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.models.audit import AuditLog  # noqa: E402
 from app.models.blindbox import BlindboxOrder  # noqa: E402
+from app.models.events import AnalyticsEvent  # noqa: E402
 from app.models.ledger import LedgerEntry  # noqa: E402
+from app.models.notification import (  # noqa: E402
+    NotificationChannel,
+    NotificationOutbox,
+    NotificationStatus,
+)
 from app.models.task import Task, TaskStatus  # noqa: E402
 from app.models.user import User, UserRole, UserStatus  # noqa: E402
+from app.models.utm import UtmSession  # noqa: E402
 from app.modules.blindbox.service import open_box, seed_rewards  # noqa: E402
 from app.modules.ledger.service import post_entry, reconcile  # noqa: E402
 
@@ -234,6 +241,93 @@ def ensure_audit(db, admin: User) -> None:
         print(f"  + audit  {action}")
 
 
+W6_SID = "a1b2c3d4-0000-4000-8000-000000000001"
+W6_EVENTS: list[tuple[str, str]] = [
+    ("landing_view", "seed:w6:landing_view"),
+    ("landing_click", "seed:w6:landing_click"),
+    ("register_completed", "seed:w6:register_completed"),
+    ("task_viewed", "seed:w6:task_viewed"),
+    ("submission_approved", "seed:w6:approved:1"),
+    ("submission_approved", "seed:w6:approved:2"),
+    ("blindbox_opened", "seed:w6:blindbox_opened"),
+]
+W6_OUTBOX: list[tuple[str, str]] = [
+    ("email", "welcome"),
+    ("email", "task_approved"),
+    ("push", "blindbox_opened"),
+]
+
+
+def ensure_w6_demo(db, demo: User) -> None:
+    """Idempotent W6 observability demo: attribution / funnel events / outbox."""
+    now = datetime.now(timezone.utc)
+
+    if not db.scalar(select(UtmSession).where(UtmSession.session_id == W6_SID)):
+        db.add(
+            UtmSession(
+                session_id=W6_SID,
+                utm_source="instagram",
+                utm_medium="bio_link",
+                utm_campaign="local_preview",
+                landing_path="/?utm_source=instagram",
+                ip="127.0.0.1",
+                user_agent="rooiee-local-seed",
+                consent_given=True,
+                user_id=demo.id,
+            )
+        )
+        print("  + utm    instagram / local_preview -> demo user")
+
+    existing_events = set(
+        db.scalars(
+            select(AnalyticsEvent.request_id).where(
+                AnalyticsEvent.request_id.like("seed:w6:%")
+            )
+        ).all()
+    )
+    for name, rid in W6_EVENTS:
+        if rid in existing_events:
+            continue
+        props = {"source": "local_seed"}
+        if name == "submission_approved":
+            props["submission_id"] = rid.rsplit(":", 1)[-1]
+        db.add(
+            AnalyticsEvent(
+                event_name=name,
+                session_id=W6_SID,
+                user_id=demo.id,
+                properties=props,
+                request_id=rid,
+                created_at=now,
+            )
+        )
+        print(f"  + event  {name}")
+
+    existing_outbox = {
+        (t, r)
+        for t, r in db.execute(
+            select(NotificationOutbox.template, NotificationOutbox.recipient)
+        ).all()
+    }
+    for channel, template in W6_OUTBOX:
+        if (template, DEMO_EMAIL) in existing_outbox:
+            continue
+        db.add(
+            NotificationOutbox(
+                channel=NotificationChannel(channel),
+                template=template,
+                recipient=DEMO_EMAIL,
+                payload={"source": "local_seed"},
+                status=NotificationStatus.degraded,
+                provider="local",
+                attempt_count=0,
+                error="local provider: no third-party credentials (expected in preview)",
+            )
+        )
+        print(f"  + outbox {template} (degraded)")
+    db.commit()
+
+
 def main() -> None:
     print("ROOIEE local preview — seeding demo data")
     with SessionLocal() as db:
@@ -243,6 +337,7 @@ def main() -> None:
         ensure_points(db, demo)
         ensure_box(db, demo)
         ensure_audit(db, admin)
+        ensure_w6_demo(db, demo)
 
         db.refresh(demo)
         report = reconcile(db)
