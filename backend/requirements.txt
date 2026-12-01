@@ -1,0 +1,17 @@
+# Questly backend — Python 3.11
+# Pinned to versions verified in /workspace/questly/.venv (2026-12 Sprint1)
+fastapi==0.115.14
+uvicorn[standard]==0.34.3
+SQLAlchemy==2.0.58
+pydantic==2.14.4
+pydantic-settings==2.16.3
+alembic==1.20.1
+PyJWT==2.15.1
+passlib==1.9.5
+bcrypt==4.0.1
+httpx==0.28.1
+pytest==8.4.2
+
+# Production only (not needed for SQLite skeleton):
+# psycopg[binary]==3.2.*
+# geoalchemy2==0.17.*          # TODO: PostGIS ST_DWithin 切换时启用

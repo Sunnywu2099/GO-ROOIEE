@@ -1,0 +1,30 @@
+# ---- local preview: secrets, runtime DB, logs ----
+.env
+.env.local
+.env.*.local
+*.db
+*.db-journal
+.local-preview/
+logs/
+
+# ---- python ----
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# ---- node / next ----
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# ---- editor / OS ----
+.DS_Store
+*.swp
+.idea/

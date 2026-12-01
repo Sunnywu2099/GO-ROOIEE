@@ -1,0 +1,19 @@
+[project]
+name = "questly-backend"
+version = "0.1.0"
+description = "Questly Sprint1 backend skeleton — FastAPI + SQLAlchemy 2.0"
+requires-python = ">=3.11,<3.12"
+dynamic = ["dependencies"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
