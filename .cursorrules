@@ -25,3 +25,4 @@ TEST GATES
 - backend/.venv/bin/python -m pytest -q  (baseline: 92 passing)
 - cd frontend && npm run build  (must be 0 errors)
 - Never modify existing tests to make them pass; never change requirements.txt or package.json without an explicit decision.
+- Do NOT run `npm run build` while `next dev` is running: both use frontend/.next and the dev server will start returning 500. If it happens, stop the dev server and restart it (no need to delete anything).
