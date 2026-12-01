@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getQuestContent } from '@/lib/content';
 import type { MockTask } from '@/lib/types';
 
 function dueLabel(iso: string): string {
@@ -10,8 +11,10 @@ function dueLabel(iso: string): string {
   return `Due in ${days}d`;
 }
 
-/** P-02 任务卡：封面 4:3 + 品牌角标 + 积分 chip + 距离/截止（对齐 02 §4.2 / §6.2 模板 A） */
-export default function TaskCard({ task }: { task: MockTask }) {
+/** P-02 任务卡：封面 4:3 + 品牌角标 + 积分 chip + 分类/难度/时长（对齐 02 §4.2 / §6.2 模板 A） */
+export default function TaskCard({ task, index = 0 }: { task: MockTask; index?: number }) {
+  const content = getQuestContent(task.id, index);
+
   return (
     <Link
       href={`/tasks/${task.id}`}
@@ -30,6 +33,9 @@ export default function TaskCard({ task }: { task: MockTask }) {
         <span className="quest-chip absolute right-3 top-3 border-0 bg-white/90 text-brand-600 shadow-sm">
           {task.reward_points} pts
         </span>
+        <span className="absolute bottom-3 left-3 rounded-pill bg-rx-ink/85 px-2.5 py-1 text-[10px] font-bold tracking-widest text-white">
+          {content.category}
+        </span>
       </div>
 
       <div className="p-4">
@@ -40,6 +46,13 @@ export default function TaskCard({ task }: { task: MockTask }) {
         <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-xs text-ink-600">
           <span className="inline-flex items-center gap-1">📍 {task.distance_km} km</span>
           <span className="inline-flex items-center gap-1">⏱ {dueLabel(task.deadline_at)}</span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold text-ink-400">
+          <span>{content.difficulty}</span>
+          <span aria-hidden>·</span>
+          <span>{content.duration}</span>
+          <span aria-hidden>·</span>
+          <span>LIVE PHOTO</span>
         </div>
       </div>
     </Link>

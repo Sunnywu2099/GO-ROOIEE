@@ -12,6 +12,8 @@ const NAV = [
   { href: '/tasks', label: 'Explore' },
   { href: '/#how', label: 'How it works' },
   { href: '/blindbox', label: 'Rewards' },
+  { href: '/about', label: 'About' },
+  { href: '/faq', label: 'FAQ' },
 ];
 
 export default function Header() {

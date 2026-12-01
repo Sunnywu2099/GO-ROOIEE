@@ -38,6 +38,7 @@ import {
 import { MOCK_BLIND_PROGRESS, MOCK_TASKS, toDisplayTask } from '@/lib/types';
 import { taskApi } from '@/lib/api';
 import { track } from '@/lib/analytics';
+import { getQuestContent, REWARD_NOTE, REWARD_TIERS } from '@/lib/content';
 
 /* ------------------------------- content ------------------------------- */
 
@@ -96,10 +97,11 @@ const JOURNEY = [
   },
 ];
 
+// 渐变主视觉保持冻结；分类 / 难度 / 时长由 lib/content.ts 统一供给，避免文案漂移。
 const QUEST_TONES = [
-  { from: '#FF9D42', to: '#FF8A72', cat: 'FOOD', ink: '#FF8A72' },
-  { from: '#7777F7', to: '#B8A3F5', cat: 'VIEW', ink: '#7777F7' },
-  { from: '#83D5F5', to: '#A8E6C2', cat: 'HIDDEN GEM', ink: '#2E8B9E' },
+  { from: '#FF9D42', to: '#FF8A72' },
+  { from: '#7777F7', to: '#B8A3F5' },
+  { from: '#83D5F5', to: '#A8E6C2' },
 ];
 
 const BADGES = [
@@ -549,6 +551,7 @@ export default function HomePage() {
           <div className="grid gap-6 md:grid-cols-3">
             {questTasks.map((task, index) => {
               const tone = QUEST_TONES[index];
+              const content = getQuestContent(task.id, index);
               return (
                 <Reveal key={task.id} delay={index * 100} variant="pop">
                   <TiltCard>
@@ -565,7 +568,7 @@ export default function HomePage() {
                           {task.emoji}
                         </span>
                         <span className="absolute left-4 top-4 rounded-full border-2 border-rx-ink bg-white px-3 py-1 text-[10px] font-bold tracking-widest text-rx-ink">
-                          {tone.cat}
+                          {content.category}
                         </span>
                         <span className="absolute right-4 top-4 rounded-full bg-rx-ink px-3 py-1 font-display text-xs font-bold text-rx-lime">
                           +{task.reward_points} XP
@@ -585,11 +588,11 @@ export default function HomePage() {
                         <h3 className="rx-display mt-3 text-2xl leading-tight">{task.title}</h3>
                         <div className="mt-6 flex items-center justify-between border-t border-rx-ink/10 pt-4">
                           <span className="text-xs font-semibold text-rx-ink/55">
-                            EASY · LIVE PHOTO
+                            {content.difficulty} · {content.duration} · LIVE PHOTO
                           </span>
                           <span
                             className="grid h-9 w-9 place-items-center rounded-full text-lg transition-transform duration-300 group-hover:translate-x-1"
-                            style={{ background: tone.ink, color: '#fff' }}
+                            style={{ background: content.accent, color: '#fff' }}
                             aria-hidden
                           >
                             ↗
@@ -650,11 +653,17 @@ export default function HomePage() {
                 caption={`${MOCK_BLIND_PROGRESS.available_points} / ${MOCK_BLIND_PROGRESS.next_tier_points} XP`}
               />
               <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-bold text-rx-ink/60">
-                <span className="rounded-full bg-rx-mint px-3 py-1">COMMON 65%</span>
-                <span className="rounded-full bg-rx-sky px-3 py-1">RARE 25%</span>
-                <span className="rounded-full bg-rx-lavender px-3 py-1">EPIC 8%</span>
-                <span className="rounded-full bg-rx-gold px-3 py-1">LEGENDARY 2%</span>
+                {REWARD_TIERS.map((tier) => (
+                  <span
+                    key={tier.label}
+                    className="rounded-full px-3 py-1"
+                    style={{ background: tier.color }}
+                  >
+                    {tier.label} {tier.odds}
+                  </span>
+                ))}
               </div>
+              <p className="mt-3 text-[11px] leading-relaxed text-rx-ink/55">{REWARD_NOTE}</p>
             </div>
 
             <Magnetic>

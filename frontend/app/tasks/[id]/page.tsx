@@ -6,9 +6,11 @@ import { useEffect, useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
 import LoginWall from '@/components/LoginWall';
+import TaskCard from '@/components/TaskCard';
 import { taskApi } from '@/lib/api';
 import { track } from '@/lib/analytics';
 import { isAuthenticated, triggerLoginWall } from '@/lib/auth';
+import { QUEST_CONTENT, getQuestContent, getRelatedContent } from '@/lib/content';
 import { MOCK_TASKS, toDisplayTask, type MockTask } from '@/lib/types';
 
 function dueLabel(iso: string): string {
@@ -19,20 +21,30 @@ function dueLabel(iso: string): string {
   return days === 0 ? 'Due today' : `Due in ${days}d`;
 }
 
-/** P-03 任务详情（对齐 02 §4.3 线框 A~E） */
+/** P-03 任务详情（对齐 02 §4.3 线框 A~E，文案由 lib/content.ts 统一供给） */
 export default function TaskDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const taskId = Number(params.id);
-  // W6：真实 GET /tasks/{id} 优先，MOCK_TASKS 作为首屏/失败降级值
-  const [task, setTask] = useState<MockTask | null>(
-    () => MOCK_TASKS.find((item) => item.id === taskId) ?? null,
-  );
+  const contentIndex = MOCK_TASKS.findIndex((item) => item.id === taskId);
+  const fallbackIndex =
+    contentIndex >= 0 ? contentIndex : Math.abs(taskId || 1) % QUEST_CONTENT.length;
+  const content = getQuestContent(taskId, fallbackIndex);
+  const related = getRelatedContent(fallbackIndex)
+    .map((item) => MOCK_TASKS.find((candidate) => candidate.id === item.mockId))
+    .filter((item): item is MockTask => Boolean(item));
 
+  // 首屏直接输出内容层（静态 HTML 有完整内容），真实 GET /tasks/{id} 到达后静默替换。
+  const [task, setTask] = useState<MockTask | null>(() => {
+    const exact = MOCK_TASKS.find((item) => item.id === taskId);
+    if (exact) return exact;
+    return { ...MOCK_TASKS[fallbackIndex], id: taskId };
+  });
   const [authed, setAuthed] = useState(false);
   const [wallOpen, setWallOpen] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     setAuthed(isAuthenticated());
@@ -41,27 +53,34 @@ export default function TaskDetailPage() {
   useEffect(() => {
     if (!Number.isFinite(taskId)) return;
     let active = true;
-    const skinIndex = MOCK_TASKS.findIndex((item) => item.id === taskId);
     taskApi
       .getTask(taskId)
       .then((detail) => {
-        if (active) setTask(toDisplayTask(detail, skinIndex >= 0 ? skinIndex : 0));
+        if (active) {
+          setTask(toDisplayTask(detail, fallbackIndex));
+          setLoadError(false);
+        }
       })
       .catch(() => {
-        /* 保留 fallback，页面不白屏 */
+        // 真实任务 id 在接口不可用/不存在时回退到友好空态；mock id 保留首屏内容。
+        if (active && !MOCK_TASKS.some((item) => item.id === taskId)) setTask(null);
       });
     track('task_viewed', { task_id: taskId });
     return () => {
       active = false;
     };
-  }, [taskId]);
+  }, [taskId, fallbackIndex, reloadKey]);
+
   if (loadError) {
     return (
       <div className="quest-container py-10">
         <ErrorState
-          title="Couldn't load this quest"
+          title="Couldn&apos;t load this quest"
           description="Connection lost. Tap retry or head back to the quest square."
-          onRetry={() => setLoadError(false)}
+          onRetry={() => {
+            setLoadError(false);
+            setReloadKey((value) => value + 1);
+          }}
         />
       </div>
     );
@@ -72,7 +91,7 @@ export default function TaskDetailPage() {
       <div className="quest-container py-10">
         <EmptyState
           emoji="🧭"
-          title="This quest isn't here"
+          title="This quest isn&apos;t here"
           description="It may have been taken down or the link is outdated. There are plenty more waiting."
           actionLabel="Back to quests"
           onAction={() => router.push('/tasks')}
@@ -81,7 +100,7 @@ export default function TaskDetailPage() {
     );
   }
 
-  const blocked = task.status !== 'open'; // pending_review / closed 时游客见状态说明
+  const blocked = task.status !== 'open';
   const remaining = task.max_acceptants - task.accept_count;
 
   const handleAccept = () => {
@@ -102,7 +121,7 @@ export default function TaskDetailPage() {
             Explore
           </Link>
           <span>/</span>
-          <span>Food &amp; City</span>
+          <span>{content.category}</span>
           <span>/</span>
           <span className="text-ink-600">{task.title}</span>
         </nav>
@@ -111,7 +130,7 @@ export default function TaskDetailPage() {
         </Link>
       </div>
 
-      {/* [E] 状态提示条：非 open 时禁用接受并给替代 CTA */}
+      {/* [E] 状态提示条 */}
       {blocked && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-review/20 bg-review/5 px-4 py-3 text-sm text-ink-600">
           <span>
@@ -134,31 +153,93 @@ export default function TaskDetailPage() {
             <span className="quest-chip absolute left-4 top-4 border-0 bg-white/90 text-brand-600">
               {task.reward_points} pts
             </span>
+            <span className="absolute bottom-4 left-4 rounded-pill bg-rx-ink/85 px-3 py-1.5 text-[10px] font-bold tracking-widest text-white">
+              {content.category}
+            </span>
           </div>
 
           <div>
             <h1 className="text-2xl font-heavy leading-tight text-ink-900 sm:text-3xl">
               {task.emoji} {task.title}
             </h1>
-            <p className="mt-2 flex flex-wrap items-center gap-3 text-sm text-ink-600">
-              <span>📍 {task.location_name}</span>
-              <span>·</span>
-              <span>⏱ {dueLabel(task.deadline_at)}</span>
+            <p className="mt-2 font-display text-lg font-semibold text-ink-600">
+              {content.tagline}
             </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-bold text-ink-600">
+              <span className="rounded-pill bg-brand-50 px-3 py-1.5">⏱ {content.duration}</span>
+              <span className="rounded-pill bg-accent-50 px-3 py-1.5">✦ {content.difficulty}</span>
+              <span className="rounded-pill bg-review/10 px-3 py-1.5">📍 {task.distance_km} km</span>
+              <span className="rounded-pill bg-warning/10 px-3 py-1.5">
+                🕒 {dueLabel(task.deadline_at)}
+              </span>
+            </div>
           </div>
 
           <section className="quest-card p-5">
             <h2 className="text-lg font-bold text-ink-900">About this quest</h2>
-            <p className="mt-3 text-sm leading-relaxed text-ink-600">{task.description}</p>
+            {content.brief.map((paragraph) => (
+              <p key={paragraph} className="mt-3 text-sm leading-relaxed text-ink-600">
+                {paragraph}
+              </p>
+            ))}
+            <p className="mt-4 rounded-md bg-surface-subtle px-4 py-3 text-sm leading-relaxed text-ink-600">
+              {task.description}
+            </p>
           </section>
 
           <section className="quest-card p-5">
             <h2 className="text-lg font-bold text-ink-900">How to complete it</h2>
-            <ol className="mt-3 space-y-2 text-sm text-ink-600">
-              <li>1. Accept the quest and head to the location.</li>
-              <li>2. Take a live photo on site — uploads from your gallery are rejected.</li>
-              <li>3. Stay within 500m and write at least 10 characters about it.</li>
+            <ol className="mt-4 space-y-4">
+              {content.steps.map((step, index) => (
+                <li key={step.title} className="flex gap-4">
+                  <span
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-pill text-sm font-heavy text-white"
+                    style={{ background: index === 0 ? '#7777F7' : '#191C23' }}
+                  >
+                    {index + 1}
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-ink-900">{step.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-600">{step.body}</p>
+                  </div>
+                </li>
+              ))}
             </ol>
+          </section>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <section className="quest-card p-5">
+              <h2 className="text-lg font-bold text-ink-900">What to bring</h2>
+              <ul className="mt-3 space-y-2 text-sm text-ink-600">
+                {content.gear.map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <span aria-hidden>✦</span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="quest-card p-5">
+              <h2 className="text-lg font-bold text-ink-900">Field tips</h2>
+              <ul className="mt-3 space-y-2 text-sm text-ink-600">
+                {content.tips.map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <span aria-hidden>↗</span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          <section className="quest-card p-5">
+            <h2 className="text-lg font-bold text-ink-900">A caption like this works</h2>
+            <blockquote className="mt-3 border-l-4 border-rx-blue pl-4 text-sm italic leading-relaxed text-ink-600">
+              “{content.exampleCaption}”
+            </blockquote>
+            <p className="mt-3 text-xs text-ink-400">
+              Ten characters is the minimum. Honest and specific beats polished every time.
+            </p>
           </section>
 
           <section className="quest-card overflow-hidden p-5">
@@ -167,19 +248,32 @@ export default function TaskDetailPage() {
               📍 {task.location_name} · {task.location.lat.toFixed(4)},{' '}
               {task.location.lng.toFixed(4)}
             </p>
-            {/* 静态地图占位：V1.0 不接地图交互（02 §4.2 注） */}
-            <div className="mt-4 grid h-40 place-items-center rounded-md bg-[repeating-linear-gradient(45deg,var(--surface-subtle),var(--surface-subtle)_10px,var(--border)_10px,var(--border)_11px)] text-sm text-ink-400">
-              🗺️ Static map preview
+            <div className="mt-4 grid h-40 place-items-center rounded-md bg-[repeating-linear-gradient(45deg,var(--surface-subtle),var(--surface-subtle)_10px,var(--border)_10px,var(--border)_11px)] text-center text-sm text-ink-400">
+              <span>
+                🗺️ Static location preview
+                <span className="mt-1 block text-xs">
+                  No map service is connected — the place name and coordinates are all you need.
+                </span>
+              </span>
             </div>
           </section>
 
-          <p className="rounded-md bg-warning/10 px-4 py-3 text-sm text-ink-600">
-            🛡️ Anti-cheat: a live photo (EXIF time after acceptance) and GPS within 500m are
-            required. Verification takes up to 48h.
-          </p>
+          <section className="rounded-md border border-warning/20 bg-warning/5 p-5">
+            <h2 className="text-base font-bold text-ink-900">🛡️ Verification &amp; safety</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-600">
+              A live photo (EXIF timestamp after acceptance), GPS within 500m and a short note are
+              required. Verification is automatic for most submissions and takes up to 48h for a
+              human review. Never trespass, never enter private property, and check local
+              conditions before you set off.
+            </p>
+            <p className="mt-3 text-sm font-medium text-ink-900">{content.rewardNote}</p>
+            <Link href="/faq" className="mt-3 inline-block text-sm font-bold text-brand-600 hover:underline">
+              Read the full FAQ →
+            </Link>
+          </section>
         </article>
 
-        {/* [D] 右接受卡：lg sticky；sm 底部固定操作条 */}
+        {/* [D] 右接受卡 */}
         <aside className="lg:col-span-5">
           <div className="quest-card sticky top-24 hidden p-6 lg:block">
             <p className="text-sm text-ink-600">You&apos;ll earn</p>
@@ -188,6 +282,7 @@ export default function TaskDetailPage() {
             </p>
             <div className="my-5 border-t border-line pt-5 text-sm text-ink-600">
               <p>📍 {task.distance_km} km away · {dueLabel(task.deadline_at)}</p>
+              <p className="mt-2">⏱ {content.duration} · {content.difficulty}</p>
               <p className="mt-2">👥 1 person · {task.accept_count} accepted</p>
               <p className="mt-2 text-accent-600">{remaining} slot left</p>
             </div>
@@ -226,6 +321,26 @@ export default function TaskDetailPage() {
           </div>
         </aside>
       </div>
+
+      {/* 相关推荐 */}
+      <section className="mt-14 border-t border-line pt-10">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="rx-eyebrow text-rx-blue">KEEP EXPLORING</p>
+            <h2 className="rx-display mt-2 text-3xl leading-tight text-rx-ink">
+              More quests like this.
+            </h2>
+          </div>
+          <Link href="/tasks" className="text-sm font-bold text-brand-600 hover:underline">
+            See all quests →
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {related.map((item) => (
+            <TaskCard key={item.id} task={item} index={MOCK_TASKS.indexOf(item)} />
+          ))}
+        </div>
+      </section>
 
       <LoginWall open={wallOpen} onClose={() => setWallOpen(false)} />
     </div>

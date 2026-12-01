@@ -8,9 +8,10 @@ const NAV = [
 ];
 
 const LEGAL = [
-  { href: '/profile', label: 'Privacy' },
-  { href: '/profile', label: 'Cookie preferences' },
-  { href: '/', label: 'Terms' },
+  { href: '/about', label: 'About ROOIEE' },
+  { href: '/faq', label: 'FAQ & help' },
+  { href: '/faq#privacy-safety', label: 'Privacy & safety' },
+  { href: '/profile', label: 'My account' },
 ];
 
 export default function Footer() {

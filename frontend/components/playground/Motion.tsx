@@ -3,6 +3,12 @@
 /**
  * ROOIEE motion primitives — zero dependencies, CSS transforms only.
  * Every effect degrades to a static state under prefers-reduced-motion.
+ *
+ * Performance notes:
+ * - One shared matchMedia subscription instead of one per component.
+ * - One shared IntersectionObserver for every Reveal on the page.
+ * - ScrollProgress / CursorGlow write straight to the DOM inside rAF, so
+ *   scrolling never triggers a React re-render of the whole homepage.
  */
 
 import {
@@ -14,15 +20,31 @@ import {
   type ReactNode,
 } from 'react';
 
+/* ---------------------- shared reduced-motion query ---------------------- */
+
+type ReducedListener = (value: boolean) => void;
+let sharedMq: MediaQueryList | null = null;
+const reducedListeners = new Set<ReducedListener>();
+
+function subscribeReducedMotion(listener: ReducedListener): () => void {
+  if (typeof window === 'undefined') return () => {};
+  if (!sharedMq) {
+    sharedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    sharedMq.addEventListener('change', () => {
+      const value = sharedMq!.matches;
+      reducedListeners.forEach((fn) => fn(value));
+    });
+  }
+  reducedListeners.add(listener);
+  listener(sharedMq.matches);
+  return () => {
+    reducedListeners.delete(listener);
+  };
+}
+
 export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReduced(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
+  useEffect(() => subscribeReducedMotion(setReduced), []);
   return reduced;
 }
 
@@ -34,6 +56,29 @@ interface RevealProps {
   delay?: number;
   variant?: 'up' | 'pop';
   style?: CSSProperties;
+}
+
+let revealObserver: IntersectionObserver | null = null;
+const revealCallbacks = new Map<Element, () => void>();
+
+function getRevealObserver(): IntersectionObserver {
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const callback = revealCallbacks.get(entry.target);
+          if (callback) {
+            callback();
+            revealCallbacks.delete(entry.target);
+            revealObserver?.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' },
+    );
+  }
+  return revealObserver;
 }
 
 export function Reveal({
@@ -49,17 +94,13 @@ export function Reveal({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' },
-    );
-    io.observe(el);
-    return () => io.disconnect();
+    const observer = getRevealObserver();
+    revealCallbacks.set(el, () => setVisible(true));
+    observer.observe(el);
+    return () => {
+      revealCallbacks.delete(el);
+      observer.unobserve(el);
+    };
   }, []);
 
   return (
@@ -269,28 +310,37 @@ export function CountUp({ to, suffix = '', duration = 1600, className = '' }: Co
 /* --------------------------- scroll progress -------------------------- */
 
 export function ScrollProgress() {
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let frame = 0;
     const update = () => {
+      frame = 0;
+      const el = barRef.current;
+      if (!el) return;
       const height = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(height > 0 ? (window.scrollY / height) * 100 : 0);
+      el.style.width = `${height > 0 ? (window.scrollY / height) * 100 : 0}%`;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
     };
     update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
     return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (frame) cancelAnimationFrame(frame);
     };
   }, []);
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px]" aria-hidden>
       <div
+        ref={barRef}
         className="h-full"
         style={{
-          width: `${progress}%`,
+          width: '0%',
           background:
             'linear-gradient(90deg,#C9F36B,#7777F7,#FF8A72,#F4C96B,#F28BBE,#83D5F5)',
           transition: 'width .12s linear',
@@ -306,14 +356,26 @@ export function CursorGlow({ className = '' }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onMove = (event: PointerEvent) => {
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+    const flush = () => {
+      frame = 0;
       const el = ref.current;
       if (!el) return;
-      el.style.setProperty('--cx', `${event.clientX}px`);
-      el.style.setProperty('--cy', `${event.clientY}px`);
+      el.style.setProperty('--cx', `${x}px`);
+      el.style.setProperty('--cy', `${y}px`);
+    };
+    const onMove = (event: PointerEvent) => {
+      x = event.clientX;
+      y = event.clientY;
+      if (!frame) frame = requestAnimationFrame(flush);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, []);
 
   return (

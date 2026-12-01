@@ -12,24 +12,32 @@ ARCHITECTURE
 - Admin endpoints require role == admin (require_admin). Audit every admin mutation into audit_logs.
 - Frontend calls /api/v1/* on its own origin; next.config.mjs rewrites proxy to localhost:8000. Do not put a backend URL in browser code.
 
-LOCAL PREVIEW
-- ./start.sh brings up FastAPI :8000 + Next :3000, applies migrations and seeds demo data.
+LOCAL PREVIEW (production build, zero external services)
+- ./start.sh: alembic upgrade head + idempotent seed, reuses an already-running FastAPI on :8000, runs `next build` only when sources are newer than .next/BUILD_ID, then `next start -p 3000`.
+- ROOIEE_FORCE_BUILD=1 ./start.sh forces a rebuild. The script never runs `next dev`, so the .next build/dev conflict cannot occur from the one-command path.
 - ROOIEE_LOCAL_AUTO_VERIFY=1 is a local-only env flag that auto-verifies newly registered emails because mail delivery (SendGrid) is not wired up. Never enable it in production; never rely on it in tests.
 - Demo accounts: demo@rooiee.com / Rooiee2026!! (user), admin@rooiee.com / Rooiee2026!! (admin).
 - Re-seed safely anytime: backend/.venv/bin/python scripts/seed_demo.py (idempotent).
+- Manual dev mode is still available (`npm run dev` in frontend/), but never at the same time as `npm run build`.
 
-STILL MOCKED (W6 scope)
-- frontend/app/page.tsx and app/tasks/page.tsx still render MOCK_TASKS from lib/types.ts; wire them to api.listTasks during W6 integration. Do not silently delete the mock data before that work is done.
+CONTENT LAYER (added 2026-12-02, "content-complete site" pass)
+- lib/content.ts is the SINGLE editorial source: 12 quest briefs (steps/gear/tips/example caption), HOW_IT_WORKS, FAQ_GROUPS, TRUST_PILLARS, ABOUT_INTRO/TIMELINE, REWARD_TIERS. Pure data, no runtime deps, safe in server + client components. Update copy there, never scatter it across pages.
+- Homepage, /tasks and /tasks/[id] read real GET /tasks first; MOCK_TASKS (lib/types.ts, 12 quests) is the first-paint / API-down fallback AND the display skin. toDisplayTask() maps real tasks onto it — keep the visual layer untouched.
+- /about and /faq are static content pages (force-static, ~167 B of page JS each). /faq ships FAQPage JSON-LD and uses native <details> instead of a client accordion.
+- Global app/loading.tsx, app/error.tsx, app/not-found.tsx cover route-level states; EmptyState / ErrorState / Loading cover data states. /tasks keeps its four-state branch; the demo state selector is development-only.
+- REWARD_TIERS (70 / 25 / 5) must stay in sync with GET /blindbox/catalog. The homepage renders them from lib/content.ts, not hardcoded chips.
+- Zero external integrations: no AWS / SendGrid / Google Maps / PostHog / S3 / FCM accounts, no notification worker, no production DB. Third-party adapters stay stubbed behind feature_flags with status=degraded. The only outbound request is the optional Google Fonts stylesheet, which falls back to system fonts offline.
 
 TEST GATES
 - backend/.venv/bin/python -m pytest -q  (baseline: 110 passing after W6)
-- cd frontend && npm run build  (must be 0 errors, 17 routes after W6)
+- cd frontend && npm run build  (must be 0 errors, 19 routes incl. /_not-found)
 - Never modify existing tests to make them pass; never change requirements.txt or package.json without an explicit decision.
 - Do NOT run `npm run build` while `next dev` is running: both use frontend/.next and the dev server will start returning 500. If it happens, stop the dev server and restart it (no need to delete anything).
 
 BRAND SYSTEM (added 2026-12-02, from the ROOIEE Brand & Visual Design Brief)
 - Homepage uses the rx-* layer in app/globals.css + the `rx` colors in tailwind.config.ts (14-color palette). NEVER remove --brand-* / quest-* tokens: all functional pages still depend on them.
 - Motion + geometry primitives live in components/playground/{Motion,Geometry}.tsx. Reuse them instead of adding animation libraries. Every effect must respect prefers-reduced-motion.
+- Motion.tsx performance invariants: ONE shared matchMedia subscription, ONE shared IntersectionObserver for all Reveal instances, and ScrollProgress/CursorGlow write to the DOM inside requestAnimationFrame (never setState on scroll). Preserve these when editing.
 - Typography: Space Grotesk for display/headlines, Inter for body; linked in app/layout.tsx with system fallbacks (no build-time font download).
 - app/page.tsx is a client component with a long scroll narrative. Keep section ids such as #how intact (Header links to them). Community cards are photography slots for licensed lifestyle imagery.
 - Direction: PLAYFUL PREMIUM, colorful but art-directed, playful not childish, human not corporate. Avoid generic SaaS/gaming visuals and single-accent-color designs.
@@ -38,6 +46,5 @@ W6 OBSERVABILITY & COMPLIANCE (added 2026-12-02)
 - Cookie consent is a compliance HARD GATE: lib/analytics.ts must send NO request (utm or events) until hasConsent() is true. Server also drops consent_given=false reports without persisting.
 - North-star metric = `submission_approved` count, emitted SERVER-SIDE on every manual/auto approval with a deterministic dedup marker. Never count approvals from client-side events.
 - Third-party adapters (Vision/SendGrid/FCM/S3/Maps/PostHog) are stubbed behind feature_flags; local provider writes notification_outbox with status=degraded. Notification failures must NEVER block or roll back the main transaction.
-- Homepage and task pages read real GET /tasks and GET /tasks/{id}; MOCK_TASKS is fallback only. toDisplayTask() maps real tasks onto the mock display skin — visual layer must stay untouched.
 - backend/scripts/seed_demo.py seeds idempotent W6 demo data (utm/events/outbox); re-running it must add 0 rows.
 - Run `alembic upgrade head` after pulling W6 (migration 0004 creates 4 new tables).

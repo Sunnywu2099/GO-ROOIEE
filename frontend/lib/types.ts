@@ -1,6 +1,7 @@
 /**
  * 类型对齐 01-API契约与数据模型.md §1.1 components.schemas / §2 各接口。
- * 文件末尾的 mock 数据仅供 Sprint1 本地渲染，接入真实 API 后删除（各页面已标 TODO）。
+ * 页面已接真实 API；文件末尾的 mock 数据保留为「零后端/接口不可用」时的首屏降级值，
+ * 同时承担展示皮肤（emoji / 渐变 / 距离）与 editorial 内容的索引，见 lib/content.ts。
  */
 
 /* ------------------------------ 枚举 ------------------------------ */
@@ -540,6 +541,78 @@ export const MOCK_TASKS: MockTask[] = [
     distance_km: 3.6,
     emoji: '🎧',
     coverTone: 'from-violet-500 to-cyan-500',
+  },
+  {
+    id: 9009,
+    creator_id: 102,
+    title: 'Rooftop dawn chorus',
+    description:
+      'Reach a high open spot before sunrise, wait for first light and capture the city waking up.',
+    location: { lat: 37.7925, lng: -122.4021 },
+    location_name: 'Nob Hill, San Francisco',
+    reward_points: 130,
+    status: 'open',
+    deadline_at: daysFromNow(4),
+    accept_count: 0,
+    max_acceptants: 1,
+    created_at: daysFromNow(-3),
+    distance_km: 2.4,
+    emoji: '🌅',
+    coverTone: 'from-lime-300 to-emerald-400',
+  },
+  {
+    id: 9010,
+    creator_id: 104,
+    title: 'The last bookstore staircase',
+    description:
+      'Find the staircase, look up and photograph the shape of the place rather than the shelves.',
+    location: { lat: 37.7868, lng: -122.4105 },
+    location_name: 'Union Square, San Francisco',
+    reward_points: 75,
+    status: 'open',
+    deadline_at: daysFromNow(5),
+    accept_count: 0,
+    max_acceptants: 1,
+    created_at: daysFromNow(-1),
+    distance_km: 1.6,
+    emoji: '📚',
+    coverTone: 'from-amber-300 to-yellow-500',
+  },
+  {
+    id: 9011,
+    creator_id: 105,
+    title: 'Ferry building taste tour',
+    description:
+      'Build a three-stop tasting route along the waterfront: something warm, something cold, something new.',
+    location: { lat: 37.7955, lng: -122.3937 },
+    location_name: 'Embarcadero, San Francisco',
+    reward_points: 95,
+    status: 'open',
+    deadline_at: daysFromNow(3),
+    accept_count: 0,
+    max_acceptants: 1,
+    created_at: daysFromNow(-2),
+    distance_km: 2.9,
+    emoji: '🥟',
+    coverTone: 'from-emerald-300 to-teal-500',
+  },
+  {
+    id: 9012,
+    creator_id: 106,
+    title: 'Night market lantern hunt',
+    description:
+      'Follow the lantern-lit stretch after dark, walk its full length and shoot the moment it feels most alive.',
+    location: { lat: 37.7989, lng: -122.4071 },
+    location_name: 'Chinatown, San Francisco',
+    reward_points: 125,
+    status: 'open',
+    deadline_at: daysFromNow(2),
+    accept_count: 0,
+    max_acceptants: 1,
+    created_at: daysFromNow(-1),
+    distance_km: 1.8,
+    emoji: '🏮',
+    coverTone: 'from-rose-500 to-fuchsia-600',
   },
 ];
 
