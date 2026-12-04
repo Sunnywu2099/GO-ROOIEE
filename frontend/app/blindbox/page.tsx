@@ -158,6 +158,7 @@ export default function BlindboxPage() {
     : '';
 
   return (
+    <div data-theme="editorial" className="ed-ground min-h-screen">
     <div className="quest-container py-8">
       {/* [A] 顶部积分 */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -412,6 +413,7 @@ export default function BlindboxPage() {
       )}
 
       <LoginWall open={wallOpen} onClose={() => setWallOpen(false)} />
+    </div>
     </div>
   );
 }

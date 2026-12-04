@@ -117,3 +117,23 @@ export function triggerLoginWall(intent?: LoginIntent): string {
   saveReturnTo(path, intent);
   return `/login?next=${encodeURIComponent(path)}`;
 }
+
+/* --------------------------- Admin UX gate --------------------------- */
+/**
+ * Lightweight marker read by middleware to keep the admin shell hidden from
+ * visitors who never signed in as an admin. NOT a security boundary: every
+ * /api/v1/admin* endpoint re-checks the admin role server-side. This cookie is
+ * intentionally JS-writable (login sets it), so it can be forged — never rely
+ * on it for authorization.
+ */
+const CONSOLE_GATE_KEY = 'rooiee_console';
+
+export function setConsoleGate(): void {
+  if (typeof document === 'undefined') return;
+  document.cookie = `${CONSOLE_GATE_KEY}=1; path=/; max-age=604800; SameSite=Lax`;
+}
+
+export function clearConsoleGate(): void {
+  if (typeof document === 'undefined') return;
+  document.cookie = `${CONSOLE_GATE_KEY}=; path=/; max-age=0; SameSite=Lax`;
+}

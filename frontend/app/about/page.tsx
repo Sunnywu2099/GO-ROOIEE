@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   ABOUT_INTRO,
   ABOUT_TIMELINE,
@@ -17,100 +18,104 @@ export const metadata: Metadata = {
 export const dynamic = 'force-static';
 
 const rise = (delay: number) => ({
-  animation: `rx-reveal-up .8s cubic-bezier(.16,1,.3,1) ${delay}ms both`,
+  animationDelay: `${delay}ms`,
 });
 
 export default function AboutPage() {
   return (
-    <div data-theme="playground" className="bg-rx-paper text-rx-ink">
-      {/* HERO */}
-      <section className="relative overflow-hidden border-b-2 border-rx-ink bg-rx-ink py-24 text-white md:py-32">
-        <div
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border-[40px] border-rx-blue opacity-30"
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-rx-coral opacity-30"
-          aria-hidden
-        />
-        <div className="rx-container relative">
-          <p className="rx-eyebrow text-rx-lime" style={rise(0)}>
-            ABOUT ROOIEE / 01
-          </p>
+    <div data-theme="editorial" className="ed-ground">
+      {/* HERO — typography-led, paper ground */}
+      <section className="relative border-b-2 border-[var(--ed-ink)]">
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[38%] lg:block" aria-hidden>
+          <Image
+            src="/images/hero-explore.jpg"
+            alt=""
+            fill
+            sizes="38vw"
+            className="object-cover opacity-20 grayscale"
+          />
+          <span className="absolute inset-0 bg-gradient-to-r from-[var(--ed-paper)] via-transparent to-transparent" />
+        </div>
+        <div className="rx-container relative py-20 md:py-28">
+          <div className="ed-enter" style={rise(0)}>
+            <p className="ed-eyebrow">ABOUT ROOIEE / 01</p>
+          </div>
           <h1
-            className="rx-display mt-6 text-[clamp(3rem,8vw,7rem)] leading-[.88]"
+            className="ed-display ed-enter mt-7 text-[clamp(3.2rem,8.6vw,7.4rem)]"
             style={rise(80)}
           >
-            A playground<br />for <span className="text-rx-lime">real life.</span>
+            <span className="ed-display-light block">A playground</span>
+            <span className="block">for <span className="ed-highlight">real life.</span></span>
           </h1>
-          <p
-            className="mt-8 max-w-2xl text-base leading-relaxed text-white/70 md:text-lg"
-            style={rise(160)}
-          >
-            Discover more. Do more. Live more. One small quest is all it takes to turn
-            an ordinary afternoon into a story you keep.
-          </p>
-          <div className="mt-10 flex flex-wrap gap-4" style={rise(240)}>
-            <Link href="/tasks" className="rx-btn rx-btn-lime">
+          <div className="ed-enter mt-9" style={rise(160)}>
+            <p className="max-w-2xl font-display text-lg font-semibold leading-snug md:text-xl">
+              Discover more. Do more. Live more.
+            </p>
+            <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--ed-ink-2)]">
+              One small quest is all it takes to turn an ordinary afternoon into a story you keep.
+            </p>
+          </div>
+          <div className="ed-enter mt-10 flex flex-wrap gap-3" style={rise(240)}>
+            <Link href="/tasks" className="ed-btn ed-btn-solid">
               Find a quest <span aria-hidden>↗</span>
             </Link>
-            <Link
-              href="/faq"
-              className="rx-btn"
-              style={{ border: '1.5px solid #fff', color: '#fff', background: 'transparent' }}
-            >
+            <Link href="/faq" className="ed-btn ed-btn-line">
               Read the FAQ
             </Link>
           </div>
         </div>
+        <span
+          className="ed-watermark pointer-events-none absolute -right-2 bottom-[-3rem] hidden text-[clamp(10rem,22vw,18rem)] lg:block"
+          aria-hidden
+        >
+          R
+        </span>
       </section>
 
       {/* THE BELIEF */}
       <section className="rx-container py-20 md:py-28">
-        <div className="grid gap-12 lg:grid-cols-[.4fr_.6fr]">
+        <div className="grid gap-12 lg:grid-cols-[.4fr_.6fr] lg:gap-20">
           <div>
-            <p className="rx-eyebrow text-rx-ink/45">02 / THE BELIEF</p>
-            <h2 className="rx-display mt-4 text-[clamp(2.2rem,5vw,4.2rem)] leading-[.95]">
-              Why we<br />built this.
+            <p className="ed-eyebrow">02 / THE BELIEF</p>
+            <h2 className="ed-display mt-5 text-[clamp(2.4rem,5.6vw,4.8rem)]">
+              Why we<br /><span className="ed-display-light">built this.</span>
             </h2>
           </div>
           <div className="space-y-5">
             {ABOUT_INTRO.map((paragraph) => (
-              <p key={paragraph} className="text-base leading-relaxed text-rx-ink/70 md:text-lg">
+              <p key={paragraph} className="max-w-2xl text-base leading-relaxed text-[var(--ed-ink-2)] md:text-lg">
                 {paragraph}
               </p>
             ))}
+            <p className="pt-3 font-display text-xl font-semibold">We are a playground for real life.</p>
           </div>
         </div>
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="border-y-2 border-rx-ink bg-white py-20 md:py-28">
+      <section className="border-y-2 border-[var(--ed-ink)] py-20 md:py-28">
         <div className="rx-container">
-          <p className="rx-eyebrow text-rx-ink/45">03 / HOW IT WORKS</p>
-          <h2 className="rx-display mt-4 text-[clamp(2.2rem,5.6vw,4.8rem)] leading-[.94]">
-            Four steps.<span style={{ color: '#7777F7' }}> One afternoon.</span>
+          <p className="ed-eyebrow">03 / HOW IT WORKS</p>
+          <h2 className="ed-display mt-5 text-[clamp(2.4rem,5.6vw,4.8rem)]">
+            Four steps.<span className="ed-display-light"> One afternoon.</span>
           </h2>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid gap-5 border-t border-[var(--ed-line)] sm:grid-cols-2 lg:grid-cols-4">
             {HOW_IT_WORKS.map((step) => (
               <Link
                 key={step.word}
                 href={step.href}
-                className="rx-card group flex min-h-[250px] flex-col justify-between p-6"
-                style={{ background: step.color, borderColor: 'rgba(25,28,35,.12)' }}
+                className="ed-card group flex min-h-[260px] flex-col justify-between border-t-0 p-6"
               >
                 <div className="flex items-start justify-between">
-                  <span className="rx-eyebrow opacity-60">{step.n}</span>
-                  <span className="text-xl transition-transform duration-300 group-hover:translate-x-1">
+                  <span className="ed-num">{step.n}</span>
+                  <span className="text-lg text-[var(--ed-ink-3)] transition-transform duration-300 group-hover:translate-x-1" aria-hidden>
                     ↗
                   </span>
                 </div>
                 <div>
-                  <h3 className="rx-display text-2xl leading-none">{step.word}</h3>
-                  <p className="mt-3 font-display text-sm font-semibold leading-snug">
-                    {step.title}
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-rx-ink/70">{step.body}</p>
+                  <h3 className="ed-display text-3xl">{step.word}</h3>
+                  <p className="mt-4 font-display text-sm font-semibold leading-snug">{step.title}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--ed-ink-2)]">{step.body}</p>
                 </div>
               </Link>
             ))}
@@ -120,49 +125,37 @@ export default function AboutPage() {
 
       {/* JOURNEY */}
       <section className="rx-container py-20 md:py-28">
-        <p className="rx-eyebrow text-rx-ink/45">04 / THE SHAPE OF A QUEST</p>
-        <h2 className="rx-display mt-4 text-[clamp(2.2rem,5.6vw,4.8rem)] leading-[.94]">
-          A small<br /><span style={{ color: '#FF8A72' }}>arc.</span>
+        <p className="ed-eyebrow">04 / THE SHAPE OF A QUEST</p>
+        <h2 className="ed-display mt-5 text-[clamp(2.4rem,5.6vw,4.8rem)]">
+          A small <span className="ed-display-light">arc.</span>
         </h2>
         <div className="mt-12 grid gap-4 md:grid-cols-4">
           {ABOUT_TIMELINE.map((item, index) => (
-            <div
-              key={item.phase}
-              className="rounded-[24px] border-2 border-rx-ink p-6"
-              style={{ background: item.color }}
-            >
-              <p className="rx-eyebrow opacity-60">0{index + 1}</p>
-              <h3 className="rx-display mt-3 text-2xl leading-none">{item.phase}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-rx-ink/75">{item.body}</p>
+            <div key={item.phase} className="border-t-2 border-[var(--ed-ink)] pt-5">
+              <p className="ed-num">0{index + 1}</p>
+              <h3 className="ed-display mt-3 text-2xl">{item.phase}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--ed-ink-2)]">{item.body}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* TRUST */}
-      <section className="border-y-2 border-rx-ink bg-rx-lilac py-20 md:py-28">
+      <section className="border-y-2 border-[var(--ed-ink)] py-20 md:py-28">
         <div className="rx-container">
-          <p className="rx-eyebrow text-rx-ink/50">05 / HOW WE KEEP IT HONEST</p>
-          <h2 className="rx-display mt-4 text-[clamp(2.2rem,5.6vw,4.8rem)] leading-[.94]">
-            Playful, <span style={{ color: '#7777F7' }}>not careless.</span>
+          <p className="ed-eyebrow">05 / HOW WE KEEP IT HONEST</p>
+          <h2 className="ed-display mt-5 text-[clamp(2.4rem,5.6vw,4.8rem)]">
+            Playful, <span className="ed-display-light">not careless.</span>
           </h2>
           <div className="mt-12 grid gap-4 sm:grid-cols-2">
             {TRUST_PILLARS.map((pillar) => (
-              <div
-                key={pillar.title}
-                className="rounded-[24px] border-2 border-rx-ink bg-white p-7"
-              >
-                <div className="flex items-start gap-4">
-                  <span
-                    className="rx-eyebrow grid h-10 w-10 shrink-0 place-items-center rounded-full text-rx-ink"
-                    style={{ background: pillar.color }}
-                  >
-                    {pillar.n}
-                  </span>
-                  <div>
-                    <h3 className="rx-display text-xl leading-tight">{pillar.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-rx-ink/65">{pillar.body}</p>
-                  </div>
+              <div key={pillar.title} className="ed-card flex items-start gap-5 p-7">
+                <span className="ed-tag ed-tag-acid grid h-10 w-10 shrink-0 place-items-center !text-sm">
+                  {pillar.n}
+                </span>
+                <div>
+                  <h3 className="font-display text-lg font-bold">{pillar.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--ed-ink-2)]">{pillar.body}</p>
                 </div>
               </div>
             ))}
@@ -172,20 +165,20 @@ export default function AboutPage() {
 
       {/* CTA */}
       <section className="rx-container py-24 text-center md:py-32">
-        <p className="rx-eyebrow text-rx-ink/45">06 / YOUR MOVE</p>
-        <h2 className="rx-display mx-auto mt-5 max-w-4xl text-[clamp(2.6rem,7vw,6rem)] leading-[.9]">
+        <p className="ed-eyebrow">06 / YOUR MOVE</p>
+        <h2 className="ed-display mx-auto mt-6 max-w-4xl text-[clamp(2.8rem,7.6vw,6.4rem)]">
           YOUR NEXT STORY<br />
-          <span className="text-rx-blue">STARTS OUTSIDE.</span>
+          <span className="ed-display-light">STARTS OUTSIDE.</span>
         </h2>
-        <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <Link href="/tasks" className="rx-btn rx-btn-ink">
+        <div className="mt-10 flex flex-wrap justify-center gap-3">
+          <Link href="/tasks" className="ed-btn ed-btn-solid">
             Browse quests <span aria-hidden>↗</span>
           </Link>
-          <Link href="/login?mode=signup" className="rx-btn rx-btn-lime">
+          <Link href="/login?mode=signup" className="ed-btn ed-btn-line">
             Join the playground
           </Link>
         </div>
-        <p className="mt-12 text-xs font-bold uppercase tracking-[.2em] text-rx-ink/35">
+        <p className="ed-num mt-12">
           MAKE LIFE PLAYABLE · DISCOVER MORE · DO MORE · LIVE MORE
         </p>
       </section>

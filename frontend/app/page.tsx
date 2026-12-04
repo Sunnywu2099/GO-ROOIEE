@@ -2,39 +2,32 @@
 
 /**
  * ROOIEE — MAKE LIFE PLAYABLE.
- * Brand direction: PLAYFUL PREMIUM × COLORFUL DIGITAL PLAYGROUND × EDITORIAL.
- * All motion is compositor-only CSS / IntersectionObserver, zero dependencies.
+ * Brand language v4: EDITORIAL FUTURE.
+ * Warm paper + ink typography + one acid accent. Type is the hero.
+ * Asymmetric grid, hairline rules, hard edges, restrained mask reveals.
+ * No neon, no glow, no glass, no particles, no gradient spheres.
+ * Data, tracking and navigation logic are intentionally unchanged from W1–W6.
  */
 
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
   CountUp,
-  CursorGlow,
   Magnetic,
   Marquee,
   Reveal,
   ScrollProgress,
-  TiltCard,
-  XpBar,
   useConfetti,
 } from '@/components/playground/Motion';
-import {
-  GeoArch,
-  GeoBadge,
-  GeoCube,
-  GeoRing,
-  GeoSpark,
-  GeoSphere,
-  HeroPlayground,
-} from '@/components/playground/Geometry';
 import { MOCK_BLIND_PROGRESS, MOCK_TASKS, toDisplayTask } from '@/lib/types';
 import { taskApi } from '@/lib/api';
 import { track } from '@/lib/analytics';
@@ -42,87 +35,69 @@ import { getQuestContent, REWARD_NOTE, REWARD_TIERS } from '@/lib/content';
 
 /* ------------------------------- content ------------------------------- */
 
-const TICKER = [
-  { label: 'DISCOVER', color: '#C9F36B' },
-  { label: 'PLAY', color: '#7777F7' },
-  { label: 'EXPLORE', color: '#FF8A72' },
-  { label: 'CONNECT', color: '#F4C96B' },
-  { label: 'COLLECT', color: '#F28BBE' },
-];
+const TICKER_WORDS = ['DISCOVER', 'PLAY', 'EXPLORE', 'CONNECT', 'COLLECT'];
 
 const VALUES = [
-  { n: '01', title: 'Curiosity', desc: 'Always stay curious.', color: '#C9F36B', glyph: '✳' },
-  { n: '02', title: 'Action', desc: 'Experience more, scroll less.', color: '#FF8A72', glyph: '↗' },
-  { n: '03', title: 'Playfulness', desc: 'Never lose the joy of playing.', color: '#83D5F5', glyph: '◉' },
-  { n: '04', title: 'Connection', desc: 'Real relationships, shared moments.', color: '#F28BBE', glyph: '∞' },
-  { n: '05', title: 'Discovery', desc: 'There is always something new.', color: '#B8A3F5', glyph: '✦' },
-  { n: '06', title: 'Optimism', desc: 'Make ordinary days extraordinary.', color: '#F4C96B', glyph: '☀' },
+  { n: '01', title: 'Curiosity', desc: 'Always stay curious.' },
+  { n: '02', title: 'Action', desc: 'Experience more, scroll less.' },
+  { n: '03', title: 'Playfulness', desc: 'Never lose the joy of playing.' },
+  { n: '04', title: 'Connection', desc: 'Real relationships, shared moments.' },
+  { n: '05', title: 'Discovery', desc: 'There is always something new.' },
+  { n: '06', title: 'Optimism', desc: 'Make ordinary days extraordinary.' },
 ];
 
 const JOURNEY = [
   {
     word: 'DISCOVER',
-    color: '#C9F36B',
     title: 'Find something you would never scroll past.',
     desc: 'A hidden bar, a rooftop sunset, a street you have never walked. The city is full of invitations.',
     stat: '1,200+ quests live',
   },
   {
     word: 'PLAY',
-    color: '#7777F7',
     title: 'Say yes, then actually go.',
     desc: 'Accept a quest, show up, take a live photo. Five minutes outside beats fifty minutes online.',
     stat: 'avg. 18 min per quest',
   },
   {
     word: 'EXPLORE',
-    color: '#FF8A72',
     title: 'Let curiosity redraw your map.',
     desc: 'Every quest nudges you one block further. Familiar streets start feeling brand new.',
     stat: '68 cities & counting',
   },
   {
     word: 'CONNECT',
-    color: '#F28BBE',
     title: 'Meet people through things you do.',
     desc: 'Shared experiences make better introductions than shared feeds. The Playground is people.',
     stat: 'crews, not followers',
   },
   {
     word: 'COLLECT',
-    color: '#F4C96B',
     title: 'Keep the story, unlock the drop.',
     desc: 'XP, badges and Mystery Drops turn small adventures into a collection that is yours.',
     stat: '96K drops unlocked',
   },
 ];
 
-// 渐变主视觉保持冻结；分类 / 难度 / 时长由 lib/content.ts 统一供给，避免文案漂移。
-const QUEST_TONES = [
-  { from: '#FF9D42', to: '#FF8A72' },
-  { from: '#7777F7', to: '#B8A3F5' },
-  { from: '#83D5F5', to: '#A8E6C2' },
-];
-
 const BADGES = [
-  { shape: 'hex', color: '#C9F36B', glyph: '✦', name: 'First Steps', rarity: 'COMMON' },
-  { shape: 'diamond', color: '#83D5F5', glyph: '◈', name: 'Night Owl', rarity: 'RARE' },
-  { shape: 'blob', color: '#F28BBE', glyph: '✿', name: 'Local Legend', rarity: 'EPIC' },
-  { shape: 'squircle', color: '#F4C96B', glyph: '★', name: 'World Beyond', rarity: 'LEGENDARY' },
+  { shape: 'polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)', glyph: '✦', name: 'First Steps', rarity: 'COMMON' },
+  { shape: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)', glyph: '◈', name: 'Night Owl', rarity: 'RARE' },
+  { shape: 'circle', glyph: '✿', name: 'Local Legend', rarity: 'EPIC' },
+  { shape: 'inset(0 round 34%)', glyph: '★', name: 'World Beyond', rarity: 'LEGENDARY' },
 ];
 
 const STORIES = [
-  {
-    title: 'We found a jazz band in a laundromat',
-    tag: 'SPONTANEOUS',
-    color: '#F28BBE',
-    accent: '#E5DDF9',
-    emoji: '🎷',
-    span: 'md:col-span-2 md:row-span-2',
-  },
-  { title: 'Sunrise, 6:12am, worth it', tag: 'OUTDOORS', color: '#FF9D42', accent: '#FFE16B', emoji: '🌅', span: '' },
-  { title: 'Strangers became a crew', tag: 'CONNECTION', color: '#7777F7', accent: '#83D5F5', emoji: '🤝', span: '' },
-  { title: 'The dumpling detour', tag: 'FOOD', color: '#A8E6C2', accent: '#C9F36B', emoji: '🥟', span: '' },
+  { title: 'We found a jazz band in a laundromat', tag: 'SPONTANEOUS', span: 'md:col-span-2 md:row-span-2', img: '/images/story-jazz.jpg', pos: 'center' },
+  { title: 'Sunrise, 6:12am, worth it', tag: 'OUTDOORS', span: '', img: '/images/story-sunrise.jpg', pos: 'center' },
+  { title: 'Strangers became a crew', tag: 'CONNECTION', span: '', img: '/images/story-friends.jpg', pos: 'center' },
+  { title: 'The dumpling detour', tag: 'FOOD', span: '', img: '/images/story-food.jpg', pos: 'center' },
+];
+
+const QUEST_COVERS = [
+  '/images/quest-city.jpg',
+  '/images/quest-bike.jpg',
+  '/images/quest-rooftop.jpg',
+  '/images/quest-street.jpg',
 ];
 
 const STATS = [
@@ -132,7 +107,7 @@ const STATS = [
   { to: 96, suffix: 'K', label: 'DROPS UNLOCKED' },
 ];
 
-/* ---------------------------- journey step ----------------------------- */
+/* ------------------------------ journey step --------------------------- */
 
 function JourneyStep({
   step,
@@ -159,32 +134,20 @@ function JourneyStep({
   }, [index, onActive]);
 
   return (
-    <div ref={ref} className="min-h-[62vh] py-10 md:min-h-[68vh] md:py-16">
-      <Reveal>
-        <article
-          className="rx-card relative overflow-hidden p-7 md:p-12"
-          style={{ background: step.color, borderColor: 'rgba(25,28,35,.14)' }}
-        >
-          <div className="pointer-events-none absolute -right-10 -top-14 opacity-25">
-            <GeoSpark size={220} color="#FFFFFF" />
-          </div>
-          <span className="rx-eyebrow rounded-full bg-rx-ink px-3 py-1.5 text-white">
-            CHAPTER 0{index + 1}
-          </span>
-          <h3 className="rx-display mt-7 text-[clamp(2.6rem,6vw,5rem)] leading-[.9] text-rx-ink">
-            {step.word}
-          </h3>
-          <p className="mt-6 max-w-lg font-display text-xl font-semibold leading-snug text-rx-ink md:text-2xl">
-            {step.title}
-          </p>
-          <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-rx-ink/75">{step.desc}</p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
-            <span className="rounded-full border-2 border-rx-ink bg-white/70 px-4 py-2 text-xs font-bold text-rx-ink">
-              ✦ {step.stat}
-            </span>
-            <span className="font-display text-5xl font-bold text-rx-ink/20">0{index + 1}</span>
-          </div>
-        </article>
+    <div ref={ref} className="min-h-[56vh] border-t border-[var(--ed-line)] py-10 md:min-h-[60vh] md:py-14">
+      <Reveal variant="blur">
+        <div className="grid gap-6 md:grid-cols-[80px_1fr] md:gap-10">
+          <span className="ed-watermark text-6xl leading-none md:text-7xl">0{index + 1}</span>
+          <article>
+            <p className="ed-num mb-5">CHAPTER 0{index + 1} / 05</p>
+            <h3 className="ed-display text-[clamp(2.6rem,6vw,5.4rem)]">{step.word}</h3>
+            <p className="mt-7 max-w-xl font-display text-xl font-semibold leading-snug md:text-2xl">
+              {step.title}
+            </p>
+            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[var(--ed-ink-2)]">{step.desc}</p>
+            <p className="ed-tag ed-tag-acid mt-8 w-fit">✦ {step.stat}</p>
+          </article>
+        </div>
       </Reveal>
     </div>
   );
@@ -193,7 +156,7 @@ function JourneyStep({
 /* -------------------------------- page --------------------------------- */
 
 export default function HomePage() {
-  const stageRef = useRef<HTMLDivElement>(null);
+  const watermarkRef = useRef<HTMLDivElement>(null);
   const [activeStep, setActiveStep] = useState(0);
   const onStepActive = useCallback((index: number) => setActiveStep(index), []);
   const { burst, layer } = useConfetti();
@@ -232,193 +195,158 @@ export default function HomePage() {
     track('landing_click', { target });
   };
 
+  // restrained parallax on the hero watermark only — replaced the prism stage
   const onHeroMove = (event: ReactPointerEvent<HTMLElement>) => {
-    const el = stageRef.current;
+    const el = watermarkRef.current;
     if (!el) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width - 0.5;
     const y = (event.clientY - rect.top) / rect.height - 0.5;
-    el.style.transform = `translate3d(${x * 22}px, ${y * 22}px, 0)`;
+    el.style.transform = `translate3d(${x * 18}px, ${y * 18}px, 0)`;
   };
 
   const onHeroLeave = () => {
-    if (stageRef.current) stageRef.current.style.transform = 'translate3d(0,0,0)';
+    if (watermarkRef.current) watermarkRef.current.style.transform = 'translate3d(0,0,0)';
   };
 
-  const tickerItems = TICKER.flatMap((item) => [
-    <span
-      key={`${item.label}-pill`}
-      className="rx-pill font-display text-lg font-bold md:text-2xl"
-      style={{ background: item.color, color: '#191C23' }}
-    >
-      {item.label}
-    </span>,
-    <span key={`${item.label}-star`} className="font-display text-2xl text-rx-ink/30">
-      ✦
-    </span>,
-  ]);
+  const tickerSet = (keyPrefix: string) =>
+    TICKER_WORDS.flatMap((word) => [
+      <span key={`${keyPrefix}-${word}`} className="mx-6 inline-block whitespace-nowrap font-display text-2xl font-bold tracking-[-.04em] md:text-3xl">
+        {word}
+      </span>,
+      <span key={`${keyPrefix}-${word}-mark`} className="inline-block text-[var(--ed-acid)]" aria-hidden>
+        ✳
+      </span>,
+    ]);
 
   return (
-    <div data-theme="playground" className="relative bg-rx-paper text-rx-ink">
-      <ScrollProgress />
-      <CursorGlow />
+    <div data-theme="editorial" className="ed-ground relative overflow-x-clip">
+      <ScrollProgress tone="acid" />
       {layer}
 
       {/* ------------------------------ HERO ------------------------------ */}
       <section
         onPointerMove={onHeroMove}
         onPointerLeave={onHeroLeave}
-        className="relative z-10 flex min-h-[calc(100vh-4rem)] items-center overflow-hidden py-14 md:py-20"
-        style={{
-          backgroundImage: 'radial-gradient(rgba(25,28,35,.085) 1px, transparent 1px)',
-          backgroundSize: '24px 24px',
-        }}
+        className="relative border-b-2 border-[var(--ed-ink)]"
       >
-        <div className="rx-container grid items-center gap-10 lg:grid-cols-[1.05fr_.95fr]">
-          <div className="relative z-10">
-            <div
-              className="rx-pill mb-7 border-2 border-rx-ink bg-white shadow-[4px_4px_0_#191C23]"
-              style={{ animation: 'rx-reveal-up .7s cubic-bezier(.16,1,.3,1) both' }}
-            >
-              <span className="h-2 w-2 rounded-full bg-rx-coral" />
-              <span className="rx-eyebrow">A WORLD BEYOND ORDINARY</span>
+        <div className="rx-container relative pt-7 md:pt-9">
+          {/* editorial meta row */}
+          <div className="flex items-center justify-between gap-4 border-b border-[var(--ed-line)] pb-4">
+            <span className="ed-num">ROOIEE® &nbsp;/&nbsp; ISSUE 001</span>
+            <span className="ed-num hidden sm:inline">A PLAYGROUND FOR REAL LIFE</span>
+            <span className="ed-num">EST. 2026</span>
+          </div>
+
+          <div className="grid items-center gap-10 py-16 md:py-24 lg:grid-cols-[1.2fr_.8fr] lg:gap-14">
+            {/* left — typography-led hero */}
+            <div className="relative z-10">
+              <div className="ed-enter">
+                <span className="ed-tag ed-tag-acid">A WORLD BEYOND ORDINARY</span>
+              </div>
+
+              <h1 className="ed-display mt-9 text-[clamp(3.4rem,8.2vw,7.6rem)]">
+                <span className="ed-enter block ed-display-light">MAKE LIFE</span>
+                <span className="ed-enter block" style={{ animationDelay: '.12s' }}>
+                  <span className="ed-highlight ed-highlight-hero">PLAYABLE.</span>
+                </span>
+              </h1>
+
+              <div className="ed-enter mt-9" style={{ animationDelay: '.24s' }}>
+                <p className="max-w-xl font-display text-lg font-semibold leading-snug md:text-xl">
+                  Discover more. Do more. Live more.
+                </p>
+                <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-[var(--ed-ink-2)] md:text-base">
+                  Life is too interesting to just watch it go by. Stop scrolling through
+                  other people&apos;s stories and start creating your own.
+                </p>
+              </div>
+
+              <div className="ed-enter mt-10 flex flex-wrap items-center gap-3" style={{ animationDelay: '.34s' }}>
+                <Magnetic strength={0.18}>
+                  <Link href="/tasks" onClick={celebrateAndTrack('hero_start_exploring')} className="ed-btn ed-btn-solid">
+                    Start exploring <span aria-hidden>↗</span>
+                  </Link>
+                </Magnetic>
+                <Magnetic strength={0.14}>
+                  <Link href="#how" onClick={() => trackLandingClick('hero_how_it_works')} className="ed-btn ed-btn-line">
+                    See how it works
+                  </Link>
+                </Magnetic>
+              </div>
+
+              <div className="ed-enter mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-[var(--ed-line)] pt-6" style={{ animationDelay: '.44s' }}>
+                {['REAL-WORLD QUESTS', 'XP & BADGES', 'MYSTERY DROPS', 'A GLOBAL PLAYGROUND'].map((item) => (
+                  <span key={item} className="ed-num">✳ {item}</span>
+                ))}
+              </div>
             </div>
 
-            <h1 className="rx-display text-[clamp(3.2rem,8.6vw,8rem)] leading-[.86]">
-              <span
-                className="block"
-                style={{ animation: 'rx-reveal-up .85s cubic-bezier(.16,1,.3,1) both' }}
+            {/* right — editorial watermark + live stat sheet */}
+            <div className="relative hidden min-h-[420px] lg:block">
+              <div
+                ref={watermarkRef}
+                className="ed-watermark ed-drift pointer-events-none absolute -right-4 top-0 text-[clamp(14rem,24vw,22rem)] transition-transform duration-500 ease-out"
+                aria-hidden
               >
-                MAKE LIFE
-              </span>
-              <span
-                className="relative mt-2 block w-fit"
-                style={{ animation: 'rx-reveal-up .85s cubic-bezier(.16,1,.3,1) .12s both' }}
-              >
-                <span
-                  aria-hidden
-                  className="absolute inset-x-[-3%] bottom-[6%] top-[16%] -rotate-[1.5deg] rounded-[20px] bg-rx-lime"
-                />
-                <span className="relative">PLAYABLE.</span>
-                <GeoSpark
-                  size={38}
-                  color="#FF8A72"
-                  className="rx-float absolute -right-9 -top-5 md:-right-14 md:-top-8"
-                />
-              </span>
-            </h1>
-
-            <p
-              className="mt-8 max-w-lg font-display text-lg font-medium leading-snug text-rx-ink/75 md:text-xl"
-              style={{ animation: 'rx-reveal-up .9s cubic-bezier(.16,1,.3,1) .24s both' }}
-            >
-              Discover more. Do more. Live more.
-              <span className="mt-2 block text-[15px] font-normal leading-relaxed text-rx-ink/60 md:text-base">
-                Life is too interesting to just watch it go by. Stop scrolling through
-                other people&apos;s stories and start creating your own.
-              </span>
-            </p>
-
-            <div
-              className="mt-9 flex flex-wrap items-center gap-4"
-              style={{ animation: 'rx-reveal-up .9s cubic-bezier(.16,1,.3,1) .36s both' }}
-            >
-              <Magnetic>
-                <Link href="/tasks" onClick={celebrateAndTrack('hero_start_exploring')} className="rx-btn rx-btn-ink">
-                  Start exploring <span aria-hidden>↗</span>
-                </Link>
-              </Magnetic>
-              <Magnetic strength={0.18}>
-                <Link href="#how" onClick={() => trackLandingClick('hero_how_it_works')} className="rx-btn rx-btn-ghost">
-                  See how it works
-                </Link>
-              </Magnetic>
-            </div>
-
-            <div
-              className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-rx-ink/15 pt-6 text-xs font-semibold text-rx-ink/55"
-              style={{ animation: 'rx-reveal-up .9s cubic-bezier(.16,1,.3,1) .48s both' }}
-            >
-              <span>✦ Real-world quests</span>
-              <span>✦ XP &amp; badges</span>
-              <span>✦ Mystery Drops</span>
-              <span>✦ A global playground</span>
+                R
+              </div>
+              <div className="ed-card absolute bottom-0 right-0 w-[290px] p-6">
+                <div className="flex items-center justify-between border-b border-[var(--ed-line)] pb-3">
+                  <span className="ed-num">NOW PLAYING</span>
+                  <span className="ed-tag ed-tag-red">LIVE</span>
+                </div>
+                <p className="ed-num mt-6">CURRENT QUEST</p>
+                <p className="ed-display mt-2 text-3xl leading-[.95]">
+                  {questTasks[0]?.title ?? 'Golden Hour Hunt'}
+                </p>
+                <div className="mt-7 flex items-center justify-between text-xs">
+                  <span className="text-[var(--ed-ink-2)]">📍 {questTasks[0]?.location_name?.split(',')[0] ?? 'Marina Green'}</span>
+                  <span className="ed-num">+{questTasks[0]?.reward_points ?? 120} XP</span>
+                </div>
+                <div className="ed-progress mt-4"><span style={{ width: '68%' }} /></div>
+                <p className="ed-num mt-3">68% COMPLETE</p>
+              </div>
             </div>
           </div>
 
-          <div
-            ref={stageRef}
-            role="button"
-            tabIndex={0}
-            aria-label="Tap the playground for a surprise"
-            onClick={celebrate}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                burst(window.innerWidth / 2, window.innerHeight / 2);
-              }
-            }}
-            className="relative z-0 cursor-pointer transition-transform duration-500 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-rx-blue"
-          >
-            <HeroPlayground />
+          {/* scroll cue */}
+          <div className="flex items-center gap-3 pb-8">
+            <span className="inline-block h-8 w-[1px] bg-[var(--ed-ink)]" />
+            <span className="ed-num">SCROLL TO ENTER THE PLAYGROUND ↓</span>
           </div>
-        </div>
-
-        <div className="rx-container relative z-10 mt-8 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[.22em] text-rx-ink/40">
-          <span className="inline-block h-8 w-5 rounded-full border-2 border-rx-ink/30" style={{ position: 'relative' }}>
-            <span className="rx-float absolute left-1/2 top-1.5 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-rx-ink/50" />
-          </span>
-          Scroll to enter the playground
         </div>
       </section>
 
       {/* ----------------------------- TICKER ----------------------------- */}
-      <section className="relative z-10 border-y-2 border-rx-ink bg-rx-paper py-5">
-        <Marquee items={tickerItems} speed={38} />
-        <div className="mt-3">
-          <Marquee
-            items={tickerItems.map((item, index) => (
-              <span key={`rev-${index}`} className="opacity-45">
-                {item}
-              </span>
-            ))}
-            reverse
-            speed={46}
-          />
+      <section className="ed-ticker relative py-4">
+        <Marquee items={tickerSet('a')} speed={30} />
+        <div className="mt-1 opacity-45">
+          <Marquee items={tickerSet('b')} reverse speed={38} />
         </div>
       </section>
 
       {/* ---------------------------- MANIFESTO --------------------------- */}
-      <section className="relative z-10 overflow-hidden bg-rx-ink py-24 text-white md:py-32">
-        <div className="pointer-events-none absolute -left-24 top-10 opacity-20">
-          <GeoRing size={340} color="#7777F7" thickness={44} />
-        </div>
-        <div className="pointer-events-none absolute -right-16 bottom-0 opacity-25">
-          <GeoArch size={220} color="#C9F36B" />
-        </div>
-        <div className="rx-grain pointer-events-none absolute inset-0 opacity-20" />
-
-        <div className="rx-container relative grid gap-12 lg:grid-cols-[1.25fr_.75fr] lg:items-end">
-          <Reveal>
-            <p className="rx-eyebrow mb-8 text-rx-lime">01 / THE BELIEF</p>
-            <h2 className="rx-display text-[clamp(2.6rem,6.4vw,6rem)] leading-[.94]">
-              Life is too interesting to{' '}
-              <span className="text-rx-lime">just watch it go by.</span>
+      <section className="relative py-24 md:py-32">
+        <div className="rx-container grid gap-12 lg:grid-cols-[1.15fr_.85fr] lg:items-end lg:gap-20">
+          <Reveal variant="blur">
+            <p className="ed-eyebrow mb-8">01 / THE BELIEF</p>
+            <h2 className="ed-display text-[clamp(2.6rem,6.4vw,6rem)]">
+              Life is too interesting to <span className="ed-display-light">just watch it go by.</span>
             </h2>
           </Reveal>
-          <Reveal delay={140}>
-            <p className="text-base leading-relaxed text-white/70">
+          <Reveal variant="blur" delay={140}>
+            <p className="max-w-md text-base leading-relaxed text-[var(--ed-ink-2)]">
               A spontaneous trip, a new restaurant, an unfamiliar neighborhood, a
               conversation with a stranger — any of them can become an unforgettable
               memory. ROOIEE turns those small opportunities into playful real-world
               experiences.
             </p>
-            <p className="mt-5 font-display text-xl font-semibold text-rx-coral">
-              We are a playground for real life.
-            </p>
+            <p className="mt-6 font-display text-xl font-semibold">We are a playground for real life.</p>
             <Link
               href="/tasks"
               onClick={() => trackLandingClick('manifesto_find_first_quest')}
-              className="mt-8 inline-flex items-center gap-2 border-b-2 border-rx-lime pb-1 font-display text-sm font-bold text-rx-lime transition hover:gap-4"
+              className="mt-9 inline-flex items-center gap-3 border-b-2 border-[var(--ed-ink)] pb-1 font-display text-sm font-bold transition-[gap] hover:gap-6"
             >
               FIND YOUR FIRST QUEST <span aria-hidden>↗</span>
             </Link>
@@ -427,42 +355,30 @@ export default function HomePage() {
       </section>
 
       {/* ----------------------------- VALUES ----------------------------- */}
-      <section className="relative z-10 py-24 md:py-28">
+      <section className="relative border-t border-[var(--ed-line)] py-20 md:py-24">
         <div className="rx-container">
-          <Reveal>
-            <div className="mb-12 flex flex-wrap items-end justify-between gap-5">
+          <Reveal variant="blur">
+            <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
               <div>
-                <p className="rx-eyebrow mb-4 text-rx-ink/45">02 / WHAT WE BELIEVE IN</p>
-                <h2 className="rx-display text-[clamp(2.4rem,5.4vw,4.6rem)] leading-[.95]">
-                  Six reasons to <span style={{ color: '#7777F7' }}>go outside.</span>
+                <p className="ed-eyebrow mb-4">02 / WHAT WE BELIEVE IN</p>
+                <h2 className="ed-display text-[clamp(2.4rem,5.4vw,4.6rem)]">
+                  Six reasons to <span className="ed-display-light">go outside.</span>
                 </h2>
               </div>
-              <p className="max-w-xs text-sm leading-relaxed text-rx-ink/55">
+              <p className="max-w-xs text-sm leading-relaxed text-[var(--ed-ink-2)]">
                 Colorful, not childish. Playful, not chaotic. Human, never corporate.
               </p>
             </div>
           </Reveal>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="border-t border-[var(--ed-line)]">
             {VALUES.map((value, index) => (
-              <Reveal key={value.title} delay={index * 70} variant="pop">
-                <TiltCard className="h-full" max={6} glare={false}>
-                  <div
-                    className="rx-card flex h-full min-h-[210px] flex-col justify-between overflow-hidden p-6"
-                    style={{ background: value.color, borderColor: 'rgba(25,28,35,.12)' }}
-                  >
-                    <div className="flex items-start justify-between">
-                      <span className="rx-eyebrow opacity-60">{value.n}</span>
-                      <span className="font-display text-4xl leading-none opacity-80">
-                        {value.glyph}
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="rx-display text-3xl leading-none">{value.title}</h3>
-                      <p className="mt-2 text-sm font-medium text-rx-ink/70">{value.desc}</p>
-                    </div>
-                  </div>
-                </TiltCard>
+              <Reveal key={value.title} variant="blur" delay={index * 55}>
+                <div className="group grid grid-cols-[56px_1fr] items-baseline gap-4 border-b border-[var(--ed-line)] py-6 transition-colors hover:bg-[var(--ed-paper-hi)] md:grid-cols-[100px_.7fr_1fr] md:gap-8 md:px-4">
+                  <span className="ed-num">{value.n}</span>
+                  <h3 className="ed-display text-3xl md:text-4xl">{value.title}</h3>
+                  <p className="col-start-2 text-sm text-[var(--ed-ink-2)] md:col-start-3 md:text-base">{value.desc}</p>
+                </div>
               </Reveal>
             ))}
           </div>
@@ -470,49 +386,38 @@ export default function HomePage() {
       </section>
 
       {/* ----------------------------- JOURNEY ---------------------------- */}
-      <section
-        id="how"
-        className="relative z-10 scroll-mt-16 border-y-2 border-rx-ink bg-white py-20 md:py-24"
-      >
+      <section id="how" className="relative scroll-mt-16 border-y-2 border-[var(--ed-ink)] py-20 md:py-24">
         <div className="rx-container">
-          <Reveal>
-            <p className="rx-eyebrow mb-4 text-rx-ink/45">03 / THE PRODUCT JOURNEY</p>
-            <h2 className="rx-display mb-12 text-[clamp(2.4rem,5.6vw,4.8rem)] leading-[.94]">
-              DISCOVER <span className="text-rx-ink/25">→</span> PLAY{' '}
-              <span className="text-rx-ink/25">→</span> EXPLORE{' '}
-              <span className="text-rx-ink/25">→</span> CONNECT{' '}
-              <span className="text-rx-ink/25">→</span> COLLECT
+          <Reveal variant="blur">
+            <p className="ed-eyebrow mb-4">03 / THE PRODUCT JOURNEY</p>
+            <h2 className="ed-display mb-14 text-[clamp(2.2rem,5vw,4.2rem)]">
+              DISCOVER <span className="text-[var(--ed-line-2)]">→</span> PLAY{' '}
+              <span className="text-[var(--ed-line-2)]">→</span> EXPLORE{' '}
+              <span className="text-[var(--ed-line-2)]">→</span> CONNECT{' '}
+              <span className="text-[var(--ed-line-2)]">→</span> COLLECT
             </h2>
           </Reveal>
 
-          <div className="grid gap-10 lg:grid-cols-[.36fr_.64fr]">
+          <div className="grid gap-10 lg:grid-cols-[.32fr_.68fr] lg:gap-16">
             <div className="hidden lg:block">
               <div className="sticky top-28">
-                <p className="rx-eyebrow mb-6 text-rx-ink/40">YOU ARE HERE</p>
-                <ol className="space-y-3">
+                <p className="ed-num mb-7">YOU ARE HERE</p>
+                <ol className="border-t border-[var(--ed-line)]">
                   {JOURNEY.map((step, index) => (
-                    <li key={step.word} className="flex items-center gap-4">
+                    <li
+                      key={step.word}
+                      className="flex items-center gap-4 border-b border-[var(--ed-line)] py-3 transition-all duration-500"
+                      style={{ opacity: activeStep === index ? 1 : 0.38, paddingLeft: activeStep === index ? 10 : 0 }}
+                    >
                       <span
-                        className="h-3 w-3 shrink-0 rounded-full border-2 border-rx-ink transition-all duration-500"
-                        style={{
-                          background: activeStep === index ? step.color : 'transparent',
-                          transform: activeStep === index ? 'scale(1.5)' : 'scale(1)',
-                        }}
+                        className="h-2 w-2 shrink-0"
+                        style={{ background: activeStep === index ? 'var(--ed-acid)' : 'var(--ed-line-2)' }}
                       />
-                      <span
-                        className="font-display text-lg font-bold transition-all duration-500"
-                        style={{
-                          color: activeStep === index ? '#191C23' : 'rgba(25,28,35,.3)',
-                          transform: activeStep === index ? 'translateX(6px)' : 'none',
-                        }}
-                      >
-                        {step.word}
-                      </span>
+                      <span className="font-display text-base font-bold">{step.word}</span>
                     </li>
                   ))}
                 </ol>
-                <div className="rx-rail-line mt-8 h-0.5 w-40 opacity-25" />
-                <p className="mt-6 max-w-[210px] text-xs leading-relaxed text-rx-ink/45">
+                <p className="mt-8 max-w-[210px] text-xs leading-relaxed text-[var(--ed-ink-3)]">
                   Every completed quest is a small achievement in a much bigger life adventure.
                 </p>
               </div>
@@ -527,80 +432,57 @@ export default function HomePage() {
       </section>
 
       {/* ------------------------------ QUESTS ---------------------------- */}
-      <section className="relative z-10 py-24 md:py-28">
+      <section className="relative py-20 md:py-24">
         <div className="rx-container">
-          <Reveal>
-            <div className="mb-12 flex flex-wrap items-end justify-between gap-5">
+          <Reveal variant="blur">
+            <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
               <div>
-                <p className="rx-eyebrow mb-4 text-rx-ink/45">04 / QUESTS NEAR YOU</p>
-                <h2 className="rx-display text-[clamp(2.4rem,5.6vw,4.8rem)] leading-[.94]">
+                <p className="ed-eyebrow mb-4">04 / QUESTS NEAR YOU</p>
+                <h2 className="ed-display text-[clamp(2.4rem,5.6vw,4.8rem)]">
                   Small adventures.<br />
-                  <span style={{ color: '#FF8A72' }}>Real rewards.</span>
+                  <span className="ed-display-light">Real rewards.</span>
                 </h2>
               </div>
-              <Link
-                href="/tasks"
-                onClick={() => trackLandingClick('quests_see_all')}
-                className="rx-btn rx-btn-ink"
-              >
+              <Link href="/tasks" onClick={() => trackLandingClick('quests_see_all')} className="ed-btn ed-btn-outline" style={{ border: '1.5px solid var(--ed-ink)', color: 'var(--ed-ink)' }}>
                 See all quests <span aria-hidden>↗</span>
               </Link>
             </div>
           </Reveal>
 
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-3">
             {questTasks.map((task, index) => {
-              const tone = QUEST_TONES[index];
               const content = getQuestContent(task.id, index);
               return (
-                <Reveal key={task.id} delay={index * 100} variant="pop">
-                  <TiltCard>
-                    <Link
-                      href={`/tasks/${task.id}`}
-                      className="rx-card group block overflow-hidden"
-                      aria-label={`View quest: ${task.title}`}
-                    >
-                      <div
-                        className="relative flex h-56 items-center justify-center overflow-hidden"
-                        style={{ background: `linear-gradient(135deg, ${tone.from}, ${tone.to})` }}
-                      >
-                        <span className="text-[7rem] drop-shadow-lg transition-transform duration-700 group-hover:scale-125 group-hover:-rotate-12">
-                          {task.emoji}
-                        </span>
-                        <span className="absolute left-4 top-4 rounded-full border-2 border-rx-ink bg-white px-3 py-1 text-[10px] font-bold tracking-widest text-rx-ink">
-                          {content.category}
-                        </span>
-                        <span className="absolute right-4 top-4 rounded-full bg-rx-ink px-3 py-1 font-display text-xs font-bold text-rx-lime">
-                          +{task.reward_points} XP
-                        </span>
-                        <GeoSpark
-                          size={52}
-                          color="#FFFFFF"
-                          className="absolute -bottom-3 -right-3 opacity-40"
-                        />
+                <Reveal key={task.id} variant="blur" delay={index * 90}>
+                  <Link href={`/tasks/${task.id}`} className="ed-card group flex h-full flex-col" aria-label={`View quest: ${task.title}`}>
+                    <div className="relative h-44 overflow-hidden border-b border-[var(--ed-line)] bg-[var(--ed-paper)]">
+                      <Image
+                        src={QUEST_COVERS[index % QUEST_COVERS.length]}
+                        alt=""
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                      <span className="absolute inset-0 bg-gradient-to-t from-[rgba(23,22,20,.5)] to-transparent" aria-hidden />
+                      <span className="ed-watermark absolute bottom-1 right-3 z-10 text-[7rem] leading-none !text-white/55" aria-hidden>
+                        0{index + 1}
+                      </span>
+                      <span className="ed-tag absolute left-4 top-4 z-10 !border-[var(--ed-paper-hi)] !bg-[var(--ed-paper-hi)]">{content.category}</span>
+                      <span className="ed-tag ed-tag-acid absolute bottom-4 left-4 z-10">+{task.reward_points} XP</span>
+                    </div>
+                    <div className="flex flex-1 flex-col p-6">
+                      <div className="flex items-center gap-3">
+                        <span className="ed-num">📍 {task.location_name.split(',')[0]}</span>
+                        <span className="h-[3px] w-[3px] bg-[var(--ed-line-2)]" />
+                        <span className="ed-num">{task.distance_km} KM</span>
                       </div>
-                      <div className="p-6">
-                        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-rx-ink/45">
-                          <span>📍 {task.location_name.split(',')[0]}</span>
-                          <span className="h-1 w-1 rounded-full bg-rx-ink/30" />
-                          <span>{task.distance_km} km</span>
-                        </div>
-                        <h3 className="rx-display mt-3 text-2xl leading-tight">{task.title}</h3>
-                        <div className="mt-6 flex items-center justify-between border-t border-rx-ink/10 pt-4">
-                          <span className="text-xs font-semibold text-rx-ink/55">
-                            {content.difficulty} · {content.duration} · LIVE PHOTO
-                          </span>
-                          <span
-                            className="grid h-9 w-9 place-items-center rounded-full text-lg transition-transform duration-300 group-hover:translate-x-1"
-                            style={{ background: content.accent, color: '#fff' }}
-                            aria-hidden
-                          >
-                            ↗
-                          </span>
-                        </div>
+                      <h3 className="ed-display mt-4 text-2xl leading-tight">{task.title}</h3>
+                      <div className="mt-auto flex items-center justify-between border-t border-[var(--ed-line)] pt-5">
+                        <span className="ed-num">{content.difficulty} · {content.duration} · LIVE PHOTO</span>
+                        <span className="grid h-9 w-9 place-items-center border border-[var(--ed-ink)] text-lg transition-transform duration-300 group-hover:translate-x-1" aria-hidden>↗</span>
                       </div>
-                    </Link>
-                  </TiltCard>
+                    </div>
+                  </Link>
                 </Reveal>
               );
             })}
@@ -609,69 +491,48 @@ export default function HomePage() {
       </section>
 
       {/* --------------------------- MYSTERY DROPS ------------------------ */}
-      <section className="relative z-10 overflow-hidden border-y-2 border-rx-ink bg-rx-lilac py-24 md:py-28">
-        <div className="pointer-events-none absolute -left-20 -top-20 opacity-30">
-          <GeoSphere size={260} color="#B8A3F5" />
-        </div>
-        <div className="rx-container relative grid items-center gap-14 lg:grid-cols-2">
-          <Reveal>
-            <div className="relative mx-auto grid h-[340px] w-full max-w-[380px] place-items-center">
-              <div className="rx-orbit absolute inset-0 grid place-items-center opacity-70">
-                <GeoRing size={330} color="#F4C96B" thickness={14} />
+      <section className="relative border-y-2 border-[var(--ed-ink)] py-20 md:py-24">
+        <div className="rx-container grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
+          <Reveal variant="blur">
+            <div className="relative border border-[var(--ed-line)] bg-[var(--ed-paper-hi)] p-8 md:p-12">
+              <span className="ed-watermark absolute -right-2 -top-6 text-[clamp(10rem,18vw,16rem)]" aria-hidden>?</span>
+              <p className="ed-num relative">DROP MECHANIC / 001</p>
+              <div className="relative mt-20 flex items-end justify-between border-b-2 border-[var(--ed-ink)] pb-3">
+                <span className="ed-display text-[clamp(3rem,8vw,6rem)] leading-none">
+                  <CountUp to={MOCK_BLIND_PROGRESS.available_points} />
+                </span>
+                <span className="ed-num">/ {MOCK_BLIND_PROGRESS.next_tier_points} XP</span>
               </div>
-              <div className="rx-float relative">
-                <GeoCube size={168} color="#7777F7" />
+              <div className="ed-progress relative mt-5">
+                <span style={{ width: `${MOCK_BLIND_PROGRESS.progress_percent}%` }} />
               </div>
-              <div className="rx-float-alt absolute -bottom-2 -left-2">
-                <GeoSphere size={62} color="#FF8A72" />
-              </div>
-              <div className="rx-float absolute -right-3 -top-4">
-                <GeoSpark size={54} color="#C9F36B" />
-              </div>
-              <span className="absolute bottom-0 rounded-full border-2 border-rx-ink bg-white px-5 py-2 font-display text-xs font-bold shadow-[5px_5px_0_#191C23]">
-                WHAT&apos;S INSIDE?
-              </span>
+              <p className="ed-num relative mt-4">NEXT DROP · {MOCK_BLIND_PROGRESS.progress_percent}% THERE</p>
             </div>
           </Reveal>
 
-          <Reveal delay={120}>
-            <p className="rx-eyebrow mb-5 text-rx-ink/50">05 / THE REWARD</p>
-            <h2 className="rx-display text-[clamp(2.6rem,6vw,5.2rem)] leading-[.92]">
-              Mystery <span style={{ color: '#7777F7' }}>Drops.</span>
+          <Reveal variant="blur" delay={120}>
+            <p className="ed-eyebrow mb-5">05 / THE REWARD</p>
+            <h2 className="ed-display text-[clamp(2.6rem,6vw,5.2rem)]">
+              Mystery <span className="ed-display-light">Drops.</span>
             </h2>
-            <p className="mt-6 max-w-md text-base leading-relaxed text-rx-ink/70">
+            <p className="mt-7 max-w-md text-base leading-relaxed text-[var(--ed-ink-2)]">
               Turn XP into a surprise. Every drop is a little celebration of something
               you actually did — with clear odds, real collectibles, and no endless
               grinding.
             </p>
 
-            <div className="mt-9 rounded-2xl border-2 border-rx-ink bg-white p-5 shadow-[7px_7px_0_#191C23]">
-              <XpBar
-                value={MOCK_BLIND_PROGRESS.progress_percent}
-                color="linear-gradient(90deg,#C9F36B,#7777F7,#FF8A72)"
-                label="NEXT DROP"
-                caption={`${MOCK_BLIND_PROGRESS.available_points} / ${MOCK_BLIND_PROGRESS.next_tier_points} XP`}
-              />
-              <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-bold text-rx-ink/60">
+            <div className="mt-9 border-t border-[var(--ed-line)] pt-6">
+              <p className="ed-num mb-4">DROP ODDS</p>
+              <div className="flex flex-wrap gap-2">
                 {REWARD_TIERS.map((tier) => (
-                  <span
-                    key={tier.label}
-                    className="rounded-full px-3 py-1"
-                    style={{ background: tier.color }}
-                  >
-                    {tier.label} {tier.odds}
-                  </span>
+                  <span key={tier.label} className="ed-tag">{tier.label} {tier.odds}</span>
                 ))}
               </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-rx-ink/55">{REWARD_NOTE}</p>
+              <p className="mt-4 text-[11px] leading-relaxed text-[var(--ed-ink-3)]">{REWARD_NOTE}</p>
             </div>
 
-            <Magnetic>
-              <Link
-                href="/blindbox"
-                onClick={() => trackLandingClick('mystery_open_drop')}
-                               className="rx-btn rx-btn-ink mt-8"
-              >
+            <Magnetic strength={0.16}>
+              <Link href="/blindbox" onClick={() => trackLandingClick('mystery_open_drop')} className="ed-btn ed-btn-solid mt-9">
                 Open a Mystery Drop <span aria-hidden>↗</span>
               </Link>
             </Magnetic>
@@ -680,40 +541,41 @@ export default function HomePage() {
       </section>
 
       {/* ------------------------------ BADGES ---------------------------- */}
-      <section className="relative z-10 py-24 md:py-28">
+      <section className="relative py-20 md:py-24">
         <div className="rx-container">
-          <Reveal>
-            <div className="mb-14 text-center">
-              <p className="rx-eyebrow mb-4 text-rx-ink/45">06 / COLLECT THE STORY</p>
-              <h2 className="rx-display text-[clamp(2.4rem,5.6vw,4.8rem)] leading-[.94]">
-                Badges for a life <span style={{ color: '#F28BBE' }}>well played.</span>
-              </h2>
-              <p className="mx-auto mt-4 max-w-lg text-sm text-rx-ink/55">
+          <Reveal variant="blur">
+            <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
+              <div>
+                <p className="ed-eyebrow mb-4">06 / COLLECT THE STORY</p>
+                <h2 className="ed-display text-[clamp(2.4rem,5.6vw,4.8rem)]">
+                  Badges for a life <span className="ed-display-light">well played.</span>
+                </h2>
+              </div>
+              <p className="max-w-sm text-sm text-[var(--ed-ink-2)]">
                 Achievement badges are collectible, shaped, and ranked by rarity.
                 They are proof you showed up.
               </p>
             </div>
           </Reveal>
 
-          <div className="grid grid-cols-2 gap-6 md:grid-cols-4 md:gap-4">
+          <div className="grid grid-cols-2 border-l border-t border-[var(--ed-line)] md:grid-cols-4">
             {BADGES.map((badge, index) => (
-              <Reveal key={badge.name} delay={index * 110} variant="pop">
+              <Reveal key={badge.name} variant="blur" delay={index * 80}>
                 <button
                   type="button"
                   onClick={celebrate}
                   aria-label={`Celebrate the ${badge.name} badge`}
-                  className="flex w-full flex-col items-center gap-5 rounded-3xl border-2 border-rx-ink/10 bg-white p-7 transition-transform duration-500 hover:-translate-y-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rx-blue"
+                  className="group flex h-full w-full flex-col items-start gap-8 border-b border-r border-[var(--ed-line)] p-7 text-left transition-colors hover:bg-[var(--ed-paper-hi)]"
                 >
-                  <div className="rx-float" style={{ animationDelay: `${index * 0.6}s` }}>
-                    <GeoBadge shape={badge.shape} color={badge.color} size={96}>
-                      {badge.glyph}
-                    </GeoBadge>
+                  <div
+                    className="grid h-20 w-20 place-items-center border border-[var(--ed-ink)] transition-transform duration-500 group-hover:rotate-6"
+                    style={{ clipPath: badge.shape }}
+                  >
+                    <span className="font-display text-2xl font-bold">{badge.glyph}</span>
                   </div>
-                  <div className="text-center">
+                  <div>
                     <p className="font-display text-base font-bold">{badge.name}</p>
-                    <p className="mt-1 text-[10px] font-bold tracking-[.2em] text-rx-ink/40">
-                      {badge.rarity}
-                    </p>
+                    <p className="ed-num mt-2">{badge.rarity}</p>
                   </div>
                 </button>
               </Reveal>
@@ -723,41 +585,43 @@ export default function HomePage() {
       </section>
 
       {/* ---------------------------- COMMUNITY --------------------------- */}
-      <section className="relative z-10 bg-rx-ink py-24 text-white md:py-28">
+      <section className="relative border-t border-[var(--ed-line)] py-20 md:py-24">
         <div className="rx-container">
-          <Reveal>
-            <div className="mb-12 flex flex-wrap items-end justify-between gap-5">
+          <Reveal variant="blur">
+            <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
               <div>
-                <p className="rx-eyebrow mb-4 text-rx-lime">07 / THE PLAYGROUND</p>
-                <h2 className="rx-display text-[clamp(2.4rem,5.6vw,4.8rem)] leading-[.94]">
-                  Real people.<br />Real <span className="text-rx-coral">stories.</span>
+                <p className="ed-eyebrow mb-4">07 / THE PLAYGROUND</p>
+                <h2 className="ed-display text-[clamp(2.4rem,5.6vw,4.8rem)]">
+                  Real people.<br />Real <span className="ed-display-light">stories.</span>
                 </h2>
               </div>
-              <p className="max-w-xs text-sm leading-relaxed text-white/55">
+              <p className="max-w-xs text-sm leading-relaxed text-[var(--ed-ink-2)]">
                 Authentic, spontaneous, human. The best moments are the ones nobody staged.
               </p>
             </div>
           </Reveal>
 
-          {/* Photography slots: swap the gradient blocks for editorial imagery
-              when licensed lifestyle photography is available (Brief §09). */}
-          <div className="grid auto-rows-[190px] grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
+          {/* Licensed editorial photography (Unsplash License) — Brief §09.
+              Ink scrim keeps the type legible and the palette on-brand. */}
+          <div className="grid auto-rows-[240px] grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
             {STORIES.map((story, index) => (
-              <Reveal key={story.title} delay={index * 80} className={story.span}>
-                <div
-                  className="group relative h-full overflow-hidden rounded-3xl"
-                  style={{
-                    background: `linear-gradient(140deg, ${story.color}, ${story.accent})`,
-                  }}
-                >
-                  <span className="absolute -bottom-6 -right-4 text-[9rem] leading-none opacity-30 transition-transform duration-700 group-hover:scale-110 group-hover:-rotate-12">
-                    {story.emoji}
+              <Reveal key={story.title} variant="blur" delay={index * 70} className={story.span}>
+                <div className="ed-card group relative h-full overflow-hidden border-0">
+                  <Image
+                    src={story.img}
+                    alt={story.title}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 25vw"
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    style={{ objectPosition: story.pos }}
+                  />
+                  <span className="absolute inset-0 bg-gradient-to-t from-[rgba(23,22,20,.9)] via-[rgba(23,22,20,.28)] to-[rgba(23,22,20,.12)]" aria-hidden />
+                  <span className="ed-watermark absolute -bottom-6 -right-1 z-10 text-[7rem] leading-none !text-white/40" aria-hidden>
+                    0{index + 1}
                   </span>
-                  <div className="absolute inset-0 flex flex-col justify-between p-6">
-                    <span className="w-fit rounded-full border-2 border-rx-ink bg-white/85 px-3 py-1 text-[10px] font-bold tracking-widest text-rx-ink">
-                      {story.tag}
-                    </span>
-                    <h3 className="rx-display max-w-[16ch] text-xl leading-tight text-rx-ink md:text-2xl">
+                  <div className="absolute inset-0 z-10 flex flex-col justify-between p-6">
+                    <span className="ed-tag ed-tag-acid w-fit">{story.tag}</span>
+                    <h3 className="ed-display max-w-[18ch] text-xl leading-tight text-[var(--ed-paper-hi)] md:text-2xl">
                       {story.title}
                     </h3>
                   </div>
@@ -769,66 +633,51 @@ export default function HomePage() {
       </section>
 
       {/* ------------------------------ STATS ----------------------------- */}
-      <section className="relative z-10 border-b-2 border-rx-ink bg-rx-gold py-20">
+      <section className="relative border-y-2 border-[var(--ed-ink)] py-16 md:py-20">
         <div className="rx-container">
-          <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4">
             {STATS.map((stat, index) => (
-              <Reveal key={stat.label} delay={index * 90}>
-                <div className="border-l-2 border-rx-ink/25 pl-5">
-                  <p className="rx-display text-[clamp(2.4rem,5vw,4.4rem)] leading-none">
+              <Reveal key={stat.label} variant="blur" delay={index * 80}>
+                <div className="border-l-2 border-[var(--ed-ink)] pl-5">
+                  <p className="ed-display text-[clamp(2.6rem,5vw,4.6rem)] leading-none">
                     <CountUp to={stat.to} suffix={stat.suffix} />
                   </p>
-                  <p className="rx-eyebrow mt-3 opacity-60">{stat.label}</p>
+                  <p className="ed-num mt-4">{stat.label}</p>
                 </div>
               </Reveal>
             ))}
           </div>
-          <p className="mt-12 text-center text-xs font-semibold text-rx-ink/50">
+          <p className="ed-num mt-12 text-center">
             The playground is growing — numbers shown as a directional preview.
           </p>
         </div>
       </section>
 
       {/* ---------------------------- FINAL CTA --------------------------- */}
-      <section className="relative z-10 overflow-hidden py-28 md:py-36">
-        <div className="pointer-events-none absolute -right-24 -top-24 opacity-40">
-          <GeoSphere size={300} color="#FF8A72" />
-        </div>
-        <div className="pointer-events-none absolute -bottom-28 -left-20 opacity-40">
-          <GeoArch size={260} color="#83D5F5" />
-        </div>
-
+      <section className="relative py-28 md:py-36">
         <div className="rx-container relative text-center">
-          <Reveal>
-            <p className="rx-eyebrow mb-7 text-rx-ink/45">08 / YOUR MOVE</p>
-            <h2 className="rx-display mx-auto max-w-5xl text-[clamp(2.8rem,8vw,7.4rem)] leading-[.88]">
+          <Reveal variant="blur">
+            <p className="ed-eyebrow mb-8">08 / YOUR MOVE</p>
+            <h2 className="ed-display mx-auto max-w-5xl text-[clamp(2.8rem,8vw,7.4rem)]">
               YOUR NEXT STORY<br />
-              <span className="relative inline-block">
-                <span
-                  aria-hidden
-                  className="absolute inset-x-[-4%] bottom-[4%] top-[14%] rotate-[1deg] rounded-[22px] bg-rx-blue"
-                />
-                <span className="relative text-white">STARTS OUTSIDE.</span>
-              </span>
+              <span className="ed-display-light">STARTS OUTSIDE.</span>
             </h2>
-            <p className="mx-auto mt-8 max-w-lg font-display text-lg font-medium text-rx-ink/65">
+            <p className="mx-auto mt-8 max-w-lg font-display text-lg font-medium text-[var(--ed-ink-2)]">
               One small quest is all it takes. The rest is a world beyond ordinary.
             </p>
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-              <Magnetic>
-                <Link href="/login?mode=signup" onClick={celebrateAndTrack('join_playground')} className="rx-btn rx-btn-lime">
+            <div className="mt-11 flex flex-wrap items-center justify-center gap-3">
+              <Magnetic strength={0.18}>
+                <Link href="/login?mode=signup" onClick={celebrateAndTrack('join_playground')} className="ed-btn ed-btn-solid">
                   Join the playground <span aria-hidden>↗</span>
                 </Link>
               </Magnetic>
-              <Magnetic strength={0.18}>
-                <Link href="/tasks" onClick={() => trackLandingClick('final_browse_quests')} className="rx-btn rx-btn-ghost">
+              <Magnetic strength={0.14}>
+                <Link href="/tasks" onClick={() => trackLandingClick('final_browse_quests')} className="ed-btn ed-btn-line">
                   Browse quests first
                 </Link>
               </Magnetic>
             </div>
-            <p className="mt-10 text-xs font-semibold uppercase tracking-[.2em] text-rx-ink/35">
-              MAKE LIFE PLAYABLE · DISCOVER MORE · DO MORE · LIVE MORE
-            </p>
+            <p className="ed-num mt-12">MAKE LIFE PLAYABLE · DISCOVER MORE · DO MORE · LIVE MORE</p>
           </Reveal>
         </div>
       </section>

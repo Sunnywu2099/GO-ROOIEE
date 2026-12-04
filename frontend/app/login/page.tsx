@@ -7,6 +7,7 @@ import {
   clearReturnTo,
   getReturnTo,
   sanitizeReturnTo,
+  setConsoleGate,
   setTokens,
 } from '@/lib/auth';
 import { ApiError, api } from '@/lib/api';
@@ -60,6 +61,8 @@ function LoginForm() {
     );
     clearReturnTo();
     setTokens(result.access_token, result.refresh_token);
+    // UX gate only — real admin checks are server-side on every admin API.
+    if (result.user?.role === 'admin') setConsoleGate();
     router.push(target);
     router.refresh();
   };
@@ -124,26 +127,26 @@ function LoginForm() {
   };
 
   return (
-    <div data-theme="landing" className="flex min-h-screen items-center justify-center bg-surface px-4 py-12">
+    <div data-theme="editorial" className="ed-ground flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
         <Link href="/" className="mb-6 flex items-center justify-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-pill bg-brand-500 font-heavy text-white">
-            Q
+          <span className="grid h-9 w-9 place-items-center bg-[var(--ed-acid)] font-display text-lg font-bold text-[var(--ed-acid-ink)]">
+            R
           </span>
-          <span className="text-lg font-heavy text-ink-900">ROOIEE</span>
+          <span className="font-display text-lg font-bold tracking-[-.05em] text-[var(--ed-ink)]">ROOIEE</span>
         </Link>
 
-        <div className="quest-card p-6 sm:p-8">
-          <div className="mb-6 grid grid-cols-2 gap-1 rounded-pill bg-surface-subtle p-1">
+        <div className="ed-card p-6 sm:p-8">
+          <div className="mb-6 grid grid-cols-2 gap-1 border border-[var(--ed-line)] p-1">
             {(['login', 'signup'] as Mode[]).map((value) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => switchMode(value)}
-                className={`rounded-pill py-2.5 text-sm font-bold transition ${
+                className={`py-2.5 text-sm font-bold transition ${
                   mode === value
-                    ? 'bg-surface text-brand-600 shadow-card'
-                    : 'text-ink-400 hover:text-ink-600'
+                    ? 'bg-[var(--ed-ink)] text-[var(--ed-paper)]'
+                    : 'text-[var(--ed-ink-3)] hover:text-[var(--ed-ink)]'
                 }`}
               >
                 {value === 'login' ? 'Log in' : 'Sign up'}
@@ -201,7 +204,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="quest-btn quest-btn-primary w-full bg-cta-gradient disabled:opacity-60"
+              className="ed-btn ed-btn-solid w-full disabled:opacity-60"
             >
               {loading ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Sign up'}
             </button>

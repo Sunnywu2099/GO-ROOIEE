@@ -1,6 +1,14 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { getQuestContent } from '@/lib/content';
 import type { MockTask } from '@/lib/types';
+
+const COVERS = [
+  '/images/quest-city.jpg',
+  '/images/quest-bike.jpg',
+  '/images/quest-rooftop.jpg',
+  '/images/quest-street.jpg',
+];
 
 function dueLabel(iso: string): string {
   const days = Math.max(
@@ -21,19 +29,22 @@ export default function TaskCard({ task, index = 0 }: { task: MockTask; index?: 
       className="quest-card quest-card-hover group block overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       aria-label={`View quest: ${task.title}`}
     >
-      <div
-        className={`relative aspect-[4/3] overflow-hidden bg-gradient-to-br ${task.coverTone}`}
-      >
-        <div className="absolute inset-0 grid place-items-center text-6xl transition-transform duration-300 group-hover:scale-110">
-          {task.emoji}
-        </div>
-        <span className="absolute left-3 top-3 rounded-pill bg-white/85 px-2.5 py-1 text-[10px] font-heavy tracking-wide text-ink-900 backdrop-blur">
+      <div className="relative aspect-[4/3] overflow-hidden bg-[var(--ed-paper)]">
+        <Image
+          src={COVERS[index % COVERS.length]}
+          alt=""
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-cover transition-transform duration-700 group-hover:scale-105"
+        />
+        <span className="absolute inset-0 bg-gradient-to-t from-[rgba(23,22,20,.5)] to-transparent" aria-hidden />
+        <span className="ed-tag absolute left-3 top-3 z-10 !border-[var(--ed-paper-hi)] !bg-[var(--ed-paper-hi)] !text-[9px]">
           (R) ROOIEE
         </span>
-        <span className="quest-chip absolute right-3 top-3 border-0 bg-white/90 text-brand-600 shadow-sm">
-          {task.reward_points} pts
+        <span className="ed-tag ed-tag-acid absolute right-3 top-3 z-10 !text-[9px]">
+          +{task.reward_points} XP
         </span>
-        <span className="absolute bottom-3 left-3 rounded-pill bg-rx-ink/85 px-2.5 py-1 text-[10px] font-bold tracking-widest text-white">
+        <span className="ed-tag absolute bottom-3 left-3 z-10 !border-[var(--ed-paper-hi)] !text-[var(--ed-paper-hi)] !text-[9px]">
           {content.category}
         </span>
       </div>

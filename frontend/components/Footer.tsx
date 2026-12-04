@@ -16,43 +16,34 @@ const LEGAL = [
 
 export default function Footer() {
   return (
-    <footer className="relative overflow-hidden border-t-2 border-rx-ink bg-rx-ink pb-16 text-white md:pb-0">
-      <div
-        className="h-1.5 w-full"
-        style={{
-          background:
-            'linear-gradient(90deg,#C9F36B,#7777F7,#FF8A72,#F4C96B,#F28BBE,#83D5F5)',
-        }}
-      />
-      <div className="pointer-events-none absolute -bottom-24 -right-16 opacity-20">
-        <div className="h-64 w-64 rounded-full border-[36px] border-rx-lavender" />
-      </div>
+    <footer data-theme="editorial" className="relative overflow-hidden border-t-2 border-[var(--ed-ink)] bg-[var(--ed-ink)] pb-16 text-[var(--ed-paper)] md:pb-0">
+      <div className="h-1.5 w-full bg-[var(--ed-acid)]" />
 
       <div className="rx-container relative py-14">
         <div className="grid gap-12 md:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="rx-eyebrow text-rx-lime">MAKE LIFE PLAYABLE.</p>
-            <p className="rx-display mt-4 text-[clamp(2.8rem,7vw,5.5rem)] leading-[.85]">
+            <p className="ed-num !text-[var(--ed-acid)]">MAKE LIFE PLAYABLE.</p>
+            <p className="ed-display mt-4 text-[clamp(2.8rem,7vw,5.5rem)]">
               ROOIEE
-              <span className="ml-3 inline-block h-4 w-4 rounded-full bg-rx-coral align-middle" />
+              <span className="ml-4 inline-block h-3 w-3 bg-[var(--ed-acid)] align-middle" aria-hidden />
             </p>
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/60">
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-[var(--ed-paper)]/60">
               A world beyond ordinary. Discover more. Do more. Live more.
             </p>
-            <Link href="/tasks" className="rx-btn rx-btn-lime mt-8">
+            <Link href="/tasks" className="ed-btn mt-8 !border-[var(--ed-acid)] !bg-[var(--ed-acid)] !text-[var(--ed-acid-ink)]">
               Find a quest <span aria-hidden>↗</span>
             </Link>
           </div>
 
           <div className="grid grid-cols-2 gap-8 text-sm">
             <div>
-              <p className="rx-eyebrow mb-4 text-white/40">PLAYGROUND</p>
+              <p className="ed-num mb-4 !text-[var(--ed-paper)]/40">PLAYGROUND</p>
               <ul className="space-y-3">
                 {NAV.map((item) => (
                   <li key={item.label}>
                     <Link
                       href={item.href}
-                      className="font-medium text-white/75 transition-colors hover:text-rx-lime"
+                      className="font-medium text-[var(--ed-paper)]/75 transition-colors hover:text-[var(--ed-acid)]"
                     >
                       {item.label}
                     </Link>
@@ -61,13 +52,13 @@ export default function Footer() {
               </ul>
             </div>
             <div>
-              <p className="rx-eyebrow mb-4 text-white/40">MORE</p>
+              <p className="ed-num mb-4 !text-[var(--ed-paper)]/40">MORE</p>
               <ul className="space-y-3">
                 {LEGAL.map((item) => (
                   <li key={item.label}>
                     <Link
                       href={item.href}
-                      className="font-medium text-white/75 transition-colors hover:text-rx-lime"
+                      className="font-medium text-[var(--ed-paper)]/75 transition-colors hover:text-[var(--ed-acid)]"
                     >
                       {item.label}
                     </Link>
@@ -78,9 +69,9 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-6 text-xs text-white/40">
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--ed-paper)]/15 pt-6 text-xs text-[var(--ed-paper)]/40">
           <span>© {new Date().getFullYear()} ROOIEE. A playground for real life.</span>
-          <span className="font-display font-bold tracking-[.18em] text-white/55">
+          <span className="font-display font-bold tracking-[.18em] text-[var(--ed-paper)]/55">
             DISCOVER · PLAY · EXPLORE · CONNECT · COLLECT
           </span>
         </div>

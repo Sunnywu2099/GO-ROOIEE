@@ -193,8 +193,11 @@ export default function TaskDetailPage() {
               {content.steps.map((step, index) => (
                 <li key={step.title} className="flex gap-4">
                   <span
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-pill text-sm font-heavy text-white"
-                    style={{ background: index === 0 ? '#7777F7' : '#191C23' }}
+                    className={`grid h-8 w-8 shrink-0 place-items-center text-sm font-bold ${
+                      index === 0
+                        ? 'bg-[var(--ed-acid)] text-[var(--ed-acid-ink)]'
+                        : 'border border-[var(--ed-ink)] text-[var(--ed-ink)]'
+                    }`}
                   >
                     {index + 1}
                   </span>
@@ -326,7 +329,7 @@ export default function TaskDetailPage() {
       <section className="mt-14 border-t border-line pt-10">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="rx-eyebrow text-rx-blue">KEEP EXPLORING</p>
+            <p className="ed-eyebrow">KEEP EXPLORING</p>
             <h2 className="rx-display mt-2 text-3xl leading-tight text-rx-ink">
               More quests like this.
             </h2>

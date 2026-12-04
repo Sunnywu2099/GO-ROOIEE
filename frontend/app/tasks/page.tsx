@@ -114,24 +114,25 @@ export default function TasksPage() {
   };
 
   return (
-    <div className="quest-container py-8">
+    <div data-theme="editorial" className="ed-ground min-h-screen">
+      <div className="rx-container py-10 md:py-14">
       {/* 广场导语：内容型站点入口，不依赖任何外部内容服务 */}
-      <section className="mb-7 rounded-[24px] border-2 border-rx-ink bg-white p-7 md:p-10">
-        <p className="rx-eyebrow text-rx-blue">THE QUEST SQUARE</p>
-        <h1 className="rx-display mt-3 text-[clamp(2.2rem,5vw,4.4rem)] leading-[.94] text-rx-ink">
-          Small adventures.<br />
-          <span style={{ color: '#FF8A72' }}>Real rewards.</span>
+      <section className="mb-8 border-b-2 border-[var(--ed-ink)] pb-8">
+        <p className="ed-eyebrow">THE QUEST SQUARE / 04</p>
+        <h1 className="ed-display mt-4 text-[clamp(2.4rem,5.6vw,4.6rem)]">
+          <span className="ed-display-light block">Small adventures.</span>
+          <span className="block"><span className="ed-highlight">Real rewards.</span></span>
         </h1>
-        <p className="mt-5 max-w-2xl text-sm leading-relaxed text-ink-600 md:text-base">
+        <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-[var(--ed-ink-2)]">
           Every quest here is a small, real-world invitation — a hidden bar, a rooftop
           sunrise, a street you have never walked. Pick one, go, take a live photo, and
           keep the XP. No schedule, no pressure, just a reason to look up.
         </p>
-        <div className="mt-7 flex flex-wrap gap-2 text-[11px] font-bold text-rx-ink/70">
-          <span className="rounded-full bg-rx-lime px-3 py-1.5">✦ {filtered.length} quests to browse</span>
-          <span className="rounded-full bg-rx-sky px-3 py-1.5">✦ {CATEGORIES.length - 1} categories</span>
-          <span className="rounded-full bg-rx-gold px-3 py-1.5">✦ 20–90 min each</span>
-          <span className="rounded-full bg-rx-mint px-3 py-1.5">✦ Free to join</span>
+        <div className="mt-7 flex flex-wrap gap-2">
+          <span className="ed-tag ed-tag-acid">✦ {filtered.length} QUESTS TO BROWSE</span>
+          <span className="ed-tag">✦ {CATEGORIES.length - 1} CATEGORIES</span>
+          <span className="ed-tag">✦ 20–90 MIN EACH</span>
+          <span className="ed-tag">✦ FREE TO JOIN</span>
         </div>
       </section>
 
@@ -142,10 +143,10 @@ export default function TasksPage() {
             key={item}
             type="button"
             onClick={() => pickCategory(item)}
-            className={`rounded-pill border px-4 py-2 text-xs font-bold transition ${
+            className={`ed-tag transition-colors ${
               category === item
-                ? 'border-rx-ink bg-rx-ink text-white'
-                : 'border-line bg-surface text-ink-600 hover:border-rx-blue'
+                ? '!border-[var(--ed-ink)] !bg-[var(--ed-ink)] !text-[var(--ed-paper)]'
+                : 'hover:!border-[var(--ed-ink)] hover:!text-[var(--ed-ink)]'
             }`}
           >
             {item}
@@ -349,6 +350,7 @@ export default function TasksPage() {
       )}
 
       <LoginWall open={wallOpen} onClose={() => setWallOpen(false)} />
+      </div>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import LedgerPanel from '@/components/LedgerPanel';
 import LoginWall from '@/components/LoginWall';
 import ProgressBar from '@/components/ProgressBar';
 import api, { blindboxApi } from '@/lib/api';
-import { clearTokens, isAuthenticated, triggerLoginWall } from '@/lib/auth';
+import { clearConsoleGate, clearTokens, isAuthenticated, triggerLoginWall } from '@/lib/auth';
 import type { BlindboxProgress, User } from '@/lib/types';
 
 const SHORTCUTS = [
@@ -81,6 +81,7 @@ export default function ProfilePage() {
           type="button"
           onClick={() => {
             clearTokens();
+            clearConsoleGate();
             setAuthed(false);
             setUser(null);
             setProgress(null);

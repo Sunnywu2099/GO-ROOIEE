@@ -54,7 +54,7 @@ interface RevealProps {
   children: ReactNode;
   className?: string;
   delay?: number;
-  variant?: 'up' | 'pop';
+  variant?: 'up' | 'pop' | 'blur' | 'enter';
   style?: CSSProperties;
 }
 
@@ -103,11 +103,19 @@ export function Reveal({
     };
   }, []);
 
+  // v3 future language: `blur` reveals from a soft out-of-focus state on scroll.
+  // `enter` plays immediately on mount (above-the-fold hero) so first paint
+  // never depends on IntersectionObserver timing.
+  const isFuture = variant === 'blur' || variant === 'enter';
+  const base = isFuture ? 'fx-reveal-blur' : variant === 'pop' ? 'rx-pop' : 'rx-reveal';
+  const visibleNow = variant === 'enter' || visible;
+  const shownClass = visibleNow ? (isFuture ? 'is-in' : 'is-visible') : '';
+
   return (
     <div
       ref={ref}
-      className={`${variant === 'pop' ? 'rx-pop' : 'rx-reveal'} ${visible ? 'is-visible' : ''} ${className}`}
-      style={{ animationDelay: visible ? `${delay}ms` : undefined, ...style }}
+      className={`${base} ${shownClass} ${className}`}
+      style={{ animationDelay: visibleNow ? `${delay}ms` : undefined, ...style }}
     >
       {children}
     </div>
@@ -309,7 +317,7 @@ export function CountUp({ to, suffix = '', duration = 1600, className = '' }: Co
 
 /* --------------------------- scroll progress -------------------------- */
 
-export function ScrollProgress() {
+export function ScrollProgress({ tone = 'spectrum' }: { tone?: 'spectrum' | 'acid' }) {
   const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -342,7 +350,9 @@ export function ScrollProgress() {
         style={{
           width: '0%',
           background:
-            'linear-gradient(90deg,#C9F36B,#7777F7,#FF8A72,#F4C96B,#F28BBE,#83D5F5)',
+            tone === 'acid'
+              ? 'var(--ed-acid, #c6f135)'
+              : 'linear-gradient(90deg,#C9F36B,#7777F7,#FF8A72,#F4C96B,#F28BBE,#83D5F5)',
           transition: 'width .12s linear',
         }}
       />
@@ -467,6 +477,8 @@ interface XpBarProps {
   className?: string;
   label?: string;
   caption?: string;
+  /** Render labels for a dark surface (future theme). */
+  onDark?: boolean;
 }
 
 export function XpBar({
@@ -475,6 +487,7 @@ export function XpBar({
   className = '',
   label,
   caption,
+  onDark = false,
 }: XpBarProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
@@ -499,13 +512,13 @@ export function XpBar({
     <div ref={ref} className={className}>
       {(label || caption) && (
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          {label && <span className="rx-eyebrow text-rx-ink/60">{label}</span>}
+          {label && <span className={`rx-eyebrow ${onDark ? 'text-white/60' : 'text-rx-ink/60'}`}>{label}</span>}
           {caption && (
-            <span className="font-display text-sm font-bold text-rx-ink">{caption}</span>
+            <span className={`font-display text-sm font-bold ${onDark ? 'text-white' : 'text-rx-ink'}`}>{caption}</span>
           )}
         </div>
       )}
-      <div className="h-3 w-full overflow-hidden rounded-full bg-rx-ink/10">
+      <div className={`h-3 w-full overflow-hidden rounded-full ${onDark ? 'bg-white/10' : 'bg-rx-ink/10'}`}>
         <div
           className="h-full rounded-full"
           style={{

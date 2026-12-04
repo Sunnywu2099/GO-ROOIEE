@@ -23,31 +23,34 @@ const jsonLd = {
   ),
 };
 
+const anchor = (title: string) => title.toLowerCase().replace(/[^a-z]+/g, '-');
+
 export default function FaqPage() {
   return (
-    <div data-theme="playground" className="bg-rx-paper text-rx-ink">
+    <div data-theme="editorial" className="ed-ground">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
       {/* HERO */}
-      <section className="border-b-2 border-rx-ink bg-rx-lime py-20 md:py-28">
-        <div className="rx-container">
-          <p className="rx-eyebrow text-rx-ink/50">QUESTIONS, ANSWERED</p>
-          <h1 className="rx-display mt-5 text-[clamp(3rem,8vw,6.5rem)] leading-[.88]">
-            Ask away.<br /><span className="text-rx-blue">We&apos;re open.</span>
+      <section className="relative border-b-2 border-[var(--ed-ink)]">
+        <div className="rx-container relative py-20 md:py-28">
+          <p className="ed-eyebrow">QUESTIONS, ANSWERED / 01</p>
+          <h1 className="ed-display mt-7 text-[clamp(3.2rem,8.6vw,7rem)]">
+            <span className="ed-display-light block">Ask away.</span>
+            <span className="block"><span className="ed-highlight">We&apos;re open.</span></span>
           </h1>
-          <p className="mt-7 max-w-xl text-base leading-relaxed text-rx-ink/70">
+          <p className="mt-8 max-w-xl text-[15px] leading-relaxed text-[var(--ed-ink-2)] md:text-base">
             The short version: it is free, the photo has to be live, the odds are always
             visible, and nothing is tracked until you say yes.
           </p>
-          <div className="mt-8 flex flex-wrap gap-2 text-[11px] font-bold text-rx-ink/70">
+          <div className="mt-8 flex flex-wrap gap-2">
             {FAQ_GROUPS.map((group) => (
               <a
                 key={group.title}
-                href={`#${group.title.toLowerCase().replace(/[^a-z]+/g, '-')}`}
-                className="rounded-pill border-2 border-rx-ink bg-white px-4 py-2 transition hover:-translate-y-1"
+                href={`#${anchor(group.title)}`}
+                className="ed-tag transition-colors hover:border-[var(--ed-ink)] hover:text-[var(--ed-ink)]"
               >
                 {group.title}
               </a>
@@ -61,41 +64,34 @@ export default function FaqPage() {
         {FAQ_GROUPS.map((group) => (
           <section
             key={group.title}
-            id={group.title.toLowerCase().replace(/[^a-z]+/g, '-')}
+            id={anchor(group.title)}
             className="scroll-mt-24"
           >
-            <div className="mb-7 flex flex-wrap items-center gap-4">
-              <span
-                className="rx-eyebrow rounded-pill border-2 border-rx-ink px-4 py-2 text-rx-ink"
-                style={{ background: group.color }}
-              >
-                {group.title}
-              </span>
-              <span className="text-xs font-semibold text-rx-ink/40">
-                {group.items.length} questions
-              </span>
+            <div className="mb-7 flex flex-wrap items-center gap-4 border-b-2 border-[var(--ed-ink)] pb-4">
+              <span className="ed-tag ed-tag-acid">{group.title}</span>
+              <span className="ed-num">{group.items.length} QUESTIONS</span>
             </div>
 
-            <div className="space-y-3">
+            <div className="border-t border-[var(--ed-line)]">
               {group.items.map((item) => (
                 <details
                   key={item.q}
                   open
-                  className="group rounded-[20px] border-2 border-rx-ink bg-white p-5 md:p-6"
+                  className="group border-b border-[var(--ed-line)]"
                 >
-                  <summary className="rx-display flex cursor-pointer list-none items-start gap-4 text-lg leading-snug md:text-xl">
+                  <summary className="flex cursor-pointer list-none items-start gap-4 py-5 font-display text-lg font-bold leading-snug md:text-xl">
                     <span
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold text-rx-ink"
-                      style={{ background: group.color }}
+                      className="ed-tag ed-tag-acid grid h-7 w-7 shrink-0 place-items-center !px-0 !text-xs"
+                      aria-hidden
                     >
                       Q
                     </span>
                     <span className="flex-1">{item.q}</span>
-                    <span aria-hidden className="text-rx-ink/35 transition-transform group-open:rotate-45">
+                    <span aria-hidden className="text-[var(--ed-ink-3)] transition-transform group-open:rotate-45">
                       +
                     </span>
                   </summary>
-                  <p className="mt-4 pl-11 text-sm leading-relaxed text-rx-ink/70 md:text-base">
+                  <p className="ml-11 max-w-3xl pb-5 text-sm leading-relaxed text-[var(--ed-ink-2)] md:text-base">
                     {item.a}
                   </p>
                 </details>
@@ -106,22 +102,22 @@ export default function FaqPage() {
       </div>
 
       {/* STILL CURIOUS */}
-      <section className="border-t-2 border-rx-ink bg-rx-ink py-20 text-white">
+      <section className="border-y-2 border-[var(--ed-ink)] bg-[var(--ed-ink)] py-20 text-[var(--ed-paper)]">
         <div className="rx-container grid gap-10 md:grid-cols-[1fr_.8fr] md:items-end">
           <div>
-            <p className="rx-eyebrow text-rx-lime">STILL CURIOUS?</p>
-            <h2 className="rx-display mt-4 text-[clamp(2.2rem,5.6vw,4.6rem)] leading-[.94]">
-              The best answer<br />is to <span className="text-rx-coral">go try one.</span>
+            <p className="ed-num !text-[var(--ed-acid)]">STILL CURIOUS?</p>
+            <h2 className="ed-display mt-4 text-[clamp(2.2rem,5.6vw,4.6rem)]">
+              The best answer<br />is to <span className="ed-display-light">go try one.</span>
             </h2>
           </div>
           <div className="flex flex-col gap-3">
-            <Link href="/tasks" className="rx-btn rx-btn-lime w-fit">
+            <Link href="/tasks" className="ed-btn ed-btn-solid w-fit !border-[var(--ed-acid)]">
               Browse quests <span aria-hidden>↗</span>
             </Link>
-            <Link href="/about" className="text-sm font-semibold text-white/70 hover:text-rx-lime">
+            <Link href="/about" className="text-sm font-semibold text-[var(--ed-paper)]/70 transition-colors hover:text-[var(--ed-acid)]">
               Read the story behind ROOIEE →
             </Link>
-            <Link href="/blindbox" className="text-sm font-semibold text-white/70 hover:text-rx-lime">
+            <Link href="/blindbox" className="text-sm font-semibold text-[var(--ed-paper)]/70 transition-colors hover:text-[var(--ed-acid)]">
               See the Mystery Drop prize pool →
             </Link>
           </div>

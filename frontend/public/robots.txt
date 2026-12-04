@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /api/
+Disallow: /profile
+Disallow: /blindbox
+Allow: /
+
+Sitemap: https://rooiee.com/sitemap.xml
