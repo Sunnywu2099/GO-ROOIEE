@@ -9,15 +9,19 @@ const nextConfig = {
   // 浏览器统一请求本站 /api/v1/*，由 Next 服务端转发到FastAPI，避免跨域与 token 暴露。
   // 后端未启动时页面仍可用（各页保留本地内容层降级，见 lib/content.ts）。
   async rewrites() {
-    const apiBase =
-      process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ||
-      'http://localhost:8000';
+    const configured = (process.env.NEXT_PUBLIC_API_BASE_URL || '').trim().replace(/\/$/, '');
+    const onVercel = process.env.VERCEL === '1';
+    const apiBase = configured || 'http://localhost:8000';
 
-    // Vercel 构建会校验每条 rewrite 的 destination：localhost / 127.0.0.1 不是可路由的公网源，
-    // 会直接报 "Invalid rewrite found" 并让构建退出 1。Vercel 构建时若未配置公网后端地址，
-    // 就不生成这条 rewrite（页面走 lib/content.ts 本地内容层降级）；本地开发仍保留转发。
-    const isLocalApiBase = /^https?:\/\/(localhost|127(?:\.\d+){3})(?::\d+)?$/.test(apiBase);
-    if (process.env.VERCEL === '1' && isLocalApiBase) {
+    // Vercel 构建会校验每条 rewrite 的 destination：只有指向公网 https 源才合法，
+    // localhost / 127 / 缺协议 / 空值 / 带引号等任何异常值都会报 "Invalid rewrite found"
+    // 并让构建退出 1。因此 Vercel 上仅当配置是合法公网 https 地址时才生成 rewrite；
+    // 其余情况不生成（页面走 lib/content.ts 本地内容层降级，功能需后端）。
+    // 本地开发（非 Vercel）保留指向 localhost:8000 的转发，行为不变。
+    const isPublicHttps = /^https:\/\/[a-z0-9][a-z0-9.-]*(?::\d+)?$/i.test(apiBase);
+    const isLocalHttp = /^http:\/\/(localhost|127(?:\.\d+){3})(?::\d+)?$/i.test(apiBase);
+    const allowed = onVercel ? isPublicHttps : (isPublicHttps || isLocalHttp);
+    if (!allowed) {
       return [];
     }
 
