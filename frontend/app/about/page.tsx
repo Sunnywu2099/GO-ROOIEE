@@ -80,6 +80,17 @@ export default function AboutPage() {
             <h2 className="ed-display mt-5 text-[clamp(2.4rem,5.6vw,4.8rem)]">
               Why we<br /><span className="ed-display-light">built this.</span>
             </h2>
+            {/* brand object · 3D prism illustration */}
+            <div className="ed-card relative mt-9 hidden aspect-[4/3] overflow-hidden lg:block">
+              <Image
+                src="/images/brand-prism.png"
+                alt="ROOIEE 棱晶盲盒 3D 品牌插画"
+                fill
+                sizes="30vw"
+                className="object-cover"
+              />
+              <span className="ed-tag ed-tag-acid absolute bottom-3 left-3">OBJECT / 01</span>
+            </div>
           </div>
           <div className="space-y-5">
             {ABOUT_INTRO.map((paragraph) => (
