@@ -21,26 +21,24 @@
 - `backend/railway.json` / `backend/Procfile` — Railway 部署配置
 - 本文件 `DEPLOYMENT.md`
 
-> 推送命令：`git add -A && git commit -m "chore: deploy config + brand assets" && git push origin main`
+> 推送命令：`git add -A && git commit -m "chore: deploy config + brand assets" && git push origin main`  
 > 请确认后再执行——推送属于外部写操作。
 
 ---
 
 ## 第 1 步：部署后端到 Railway
 
-1. 打开 https://railway.app → New Project → **Deploy from GitHub repo** → 选择 `GO-ROOIEE`
+1. 打开 <https://railway.app> → New Project → **Deploy from GitHub repo** → 选择 `GO-ROOIEE`
 2. 创建后，进入服务设置：
    - **Root Directory** 设为 `backend`
    - Railway 会自动识别 `railway.json`，用 `bash start_prod.sh` 启动
 3. 在服务的 **Variables** 标签添加环境变量：
-
-   | 变量 | 值 | 说明 |
-   |------|-----|------|
-   | `ENVIRONMENT` | `production` | 环境标识 |
-   | `JWT_SECRET` | 一个随机 32+ 字节字符串 | 用 `openssl rand -hex 32` 生成，**必改** |
-   | `CORS_ORIGINS` | `["https://rooiee.com","https://www.rooiee.com"]` | 允许前端域名跨域 |
-   | `DATABASE_URL` | `sqlite:////data/questly.db` | 见下方持久化说明 |
-
+   | 变量             | 值                                                 | 说明                                 |
+   | -------------- | ------------------------------------------------- | ---------------------------------- |
+   | `ENVIRONMENT`  | `production`                                      | 环境标识                               |
+   | `JWT_SECRET`   | 一个随机 32+ 字节字符串                                    | 用 `openssl rand -hex 32` 生成，**必改** |
+   | `CORS_ORIGINS` | `["https://rooiee.com","https://www.rooiee.com"]` | 允许前端域名跨域                           |
+   | `DATABASE_URL` | `sqlite:////data/questly.db`                      | 见下方持久化说明                           |
 4. **数据库持久化（重要）**：Railway 默认文件系统重启即丢。两种方案：
    - **推荐**：在 Railway 服务里 Add Volume，挂载到 `/data`，然后 `DATABASE_URL=sqlite:////data/questly.db`（注意是 4 个斜杠，绝对路径）
    - **省事**：不挂载卷，用默认 SQLite。重启后数据回到 seed 状态，仅适合演示
@@ -53,19 +51,22 @@
 
 ## 第 2 步：部署前端到 Vercel
 
-1. 打开 https://vercel.com/new → Import Git Repository → 选择 `GO-ROOIEE`
+1. 打开 <https://vercel.com/new> → Import Git Repository → 选择 `GO-ROOIEE`
 2. 关键配置：
    - **Framework Preset**: Next.js（自动识别）
    - **Root Directory**: 点 Edit → 选 `frontend`
    - **Build Command**: `npm run build`（默认）
    - **Output Directory**: 留空（Next.js 默认 `.next`）
 3. 展开 **Environment Variables**，添加一条：
-
-   | 变量 | 值 |
-   |------|-----|
+   | 变量                         | 值                                                         |
+   | -------------------------- | --------------------------------------------------------- |
    | `NEXT_PUBLIC_API_BASE_URL` | 第 1 步拿到的后端公网地址，如 `https://questly-backend.up.railway.app` |
-
    > 这条变量决定 `/api/v1/*` 转发到哪里。**构建时生效**，所以改了它要重新 Deploy（Redeploy 时勾选 "Use existing cache" 也会重新读环境变量）。
+
+   > ⚠️ **如果这一步跳过或填成 `localhost`，构建会报 `Error: Invalid rewrite found` 而失败。**
+   > 原因：`next.config.mjs` 里的 rewrite 若指向 `http://localhost:8000`，Vercel 构建时会判定目标不是可路由的公网源而拒绝。
+   > 代码已加保护：**在 Vercel 构建环境下，只要 `NEXT_PUBLIC_API_BASE_URL` 没配置或仍是 localhost，就不生成这条 rewrite**，构建可以通过，但所有需要后端的功能（登录 / 任务 / 盲盒）会失效、页面只显示本地内容。
+   > 所以想让功能完整，必须在这里填第 1 步生成的公网地址，且要以 `https://` 开头、不带尾部斜杠。若用 Railway 临时域名，注意它可能是 `https://xxx.up.railway.app` 而非文档示例中的 `questly-backend`，以实际生成值为准。
 
 4. 点 **Deploy**。等构建完成（约 1–2 分钟），得到一个 `*.vercel.app` 临时域名。
 5. 验证：打开临时域名，检查首页、任务页、favicon 是否正常；随便点一个需要后端的功能（如盲盒），确认不报 500。
@@ -87,7 +88,7 @@
 ## 第 4 步：收尾核对
 
 - [ ] `https://rooiee.com` 打开正常，favicon 是棱晶 Logo
-- [ ] 后端 `/health` 返回 ok
+- [x] 后端 `/health` 返回 ok
 - [ ] 前端登录/任务/盲盒等需后端的功能可用（验证 `NEXT_PUBLIC_API_BASE_URL` 生效）
 - [ ] CORS 无报错（浏览器控制台 Network 面板确认）
 - [ ] 移动端布局正常
