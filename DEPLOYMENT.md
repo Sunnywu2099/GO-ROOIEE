@@ -63,10 +63,17 @@
    | `NEXT_PUBLIC_API_BASE_URL` | 第 1 步拿到的后端公网地址，如 `https://questly-backend.up.railway.app` |
    > 这条变量决定 `/api/v1/*` 转发到哪里。**构建时生效**，所以改了它要重新 Deploy（Redeploy 时勾选 "Use existing cache" 也会重新读环境变量）。
 
-   > ⚠️ **如果这一步跳过或填成 `localhost`，构建会报 `Error: Invalid rewrite found` 而失败。**
-   > 原因：`next.config.mjs` 里的 rewrite 若指向 `http://localhost:8000`，Vercel 构建时会判定目标不是可路由的公网源而拒绝。
-   > 代码已加保护：**在 Vercel 构建环境下，只要 `NEXT_PUBLIC_API_BASE_URL` 没配置或仍是 localhost，就不生成这条 rewrite**，构建可以通过，但所有需要后端的功能（登录 / 任务 / 盲盒）会失效、页面只显示本地内容。
-   > 所以想让功能完整，必须在这里填第 1 步生成的公网地址，且要以 `https://` 开头、不带尾部斜杠。若用 Railway 临时域名，注意它可能是 `https://xxx.up.railway.app` 而非文档示例中的 `questly-backend`，以实际生成值为准。
+   > ⚠️ **值必须是纯地址：只填 `https://...`，不要带引号、反引号或前后空格。**
+   > 常见踩坑：从聊天/文档复制时把引号一起粘进来（如 `"https://xxx.up.railway.app"`），
+   > rewrite 的 destination 会以引号开头而非 `https://`，触发 `Error: Invalid rewrite found` 使构建退出 1。
+   > 当前代码已用 `new URL()` 做规范化：会自动去掉包裹的引号/反引号/尾斜杠/空格，只保留协议+域名+端口；
+   > 只有彻底非法的值（缺协议、含空格、localhost）才会跳过 rewrite，让构建通过（此时需后端的功能不可用）。
+   > 所以想让功能完整，请填第 1 步生成的公网地址，以 `https://` 开头。若用 Railway 临时域名，
+   > 注意它可能是 `https://xxx.up.railway.app` 而非文档示例中的 `questly-backend`，以实际生成值为准。
+   >
+   > 🔄 **改了环境变量或代码后必须 Redeploy，并确保用的是最新 commit `0abeab5`（或更新）。**
+   > Vercel 不会自动用新代码重建仍停留在旧 commit 的 Deployment；在 Deployments 列表点最新一条 →
+   > `...` → Redeploy，必要时取消勾选 "Use existing Build Cache" 强制重新构建。
 
 4. 点 **Deploy**。等构建完成（约 1–2 分钟），得到一个 `*.vercel.app` 临时域名。
 5. 验证：打开临时域名，检查首页、任务页、favicon 是否正常；随便点一个需要后端的功能（如盲盒），确认不报 500。
