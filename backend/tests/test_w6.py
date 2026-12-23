@@ -93,6 +93,8 @@ def _submit(client, headers, task_id, *, manual: bool = False) -> dict:
         signals["submit_country"] = "JP"
     else:
         signals.update({"exif_gps_lat": BASE_LAT, "exif_gps_lng": BASE_LNG})
+    # Phase 1: proof requires this user's participation (ignored on replay).
+    client.post(f"/api/v1/tasks/{task_id}/accept", headers={**headers, "Idempotency-Key": _key()})
     response = client.post(
         SUBMISSIONS,
         json={

@@ -134,6 +134,16 @@ export function submissionErrorCopy(error: unknown): ErrorCopy {
           title: 'Please take a new photo',
           description: "Uploaded/old images aren't accepted — take a live photo now.",
         };
+      case 30005:
+        return {
+          title: 'Accept this experience first',
+          description: 'Your own participation is required before handing in proof — join from the quest page.',
+        };
+      case 30006:
+        return {
+          title: 'This participation is closed',
+          description: 'Your current participation state does not allow another submission.',
+        };
       case 20001:
         return {
           title: 'Session expired',

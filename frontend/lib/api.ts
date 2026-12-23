@@ -38,7 +38,9 @@ import type {
   LoginResult,
   NotificationOutbox,
   NotificationsQuery,
+  AcceptResult,
   PageMeta,
+  ParticipationState,
   RewardConfigBody,
   SubmissionCreateResult,
   SubmitProofBody,
@@ -224,12 +226,18 @@ export const api = {
     return request<TaskDetail>('GET', `/tasks/${id}`);
   },
 
+  /** Phase 1: 返回当前用户的参与状态，与 Task 全局状态无关 */
+  getMyParticipation(id: number) {
+    return request<ParticipationState>('GET', `/tasks/${id}/participation`, {
+      auth: true,
+    });
+  },
+
   acceptTask(id: number, idempotencyKey?: string) {
-    return request<{ task_id: number; status: string; deadline_at: string }>(
-      'POST',
-      `/tasks/${id}/accept`,
-      { auth: true, idempotencyKey },
-    );
+    return request<AcceptResult>('POST', `/tasks/${id}/accept`, {
+      auth: true,
+      idempotencyKey,
+    });
   },
 
   /* ---------------------------- submission --------------------------- */
@@ -493,6 +501,9 @@ export const taskApi = {
   },
   acceptTask(id: number, idempotencyKey?: string) {
     return api.acceptTask(id, idempotencyKey);
+  },
+  getParticipation(id: number) {
+    return api.getMyParticipation(id);
   },
 };
 

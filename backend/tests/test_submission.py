@@ -63,6 +63,11 @@ def _submit(client, headers, task_id, **overrides):
         },
     )
     payload.update(overrides)
+    # Phase 1: proof requires this user's participation (ignored on replay).
+    client.post(
+        f"{TASKS}/{task_id}/accept",
+        headers={**headers, "Idempotency-Key": str(uuid4())},
+    )
     return client.post(
         SUBMISSIONS,
         json=payload,

@@ -4,10 +4,26 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import EmptyState from '@/components/EmptyState';
+import LoginWall from '@/components/LoginWall';
 import SubmissionForm from '@/components/SubmissionForm';
-import { api } from '@/lib/api';
+import { ApiError, api, taskApi } from '@/lib/api';
 import { track } from '@/lib/analytics';
-import { MOCK_TASKS, type MockTask, type TaskDetail } from '@/lib/types';
+import { isAuthenticated, triggerLoginWall } from '@/lib/auth';
+import {
+  MOCK_TASKS,
+  type MockTask,
+  type TaskDetail,
+  type TaskParticipation,
+} from '@/lib/types';
+
+const PARTICIPATION_LABEL: Record<string, string> = {
+  accepted: 'Accepted · ready to go',
+  in_progress: 'In progress',
+  submitted: 'Proof submitted',
+  completed: 'Completed ✓',
+  rejected: 'Not approved',
+  cancelled: 'Cancelled',
+};
 
 function dueLabel(iso: string): string {
   const days = Math.max(
@@ -23,6 +39,30 @@ export default function SubmitPage() {
   const taskId = Number(params.id);
   const fallback = MOCK_TASKS.find((item) => item.id === taskId) ?? null;
   const [task, setTask] = useState<MockTask | TaskDetail | null>(fallback);
+  // Phase 1: 个人参与状态，与 Task 公共发布状态无关。
+  const [authed, setAuthed] = useState(false);
+  const [participation, setParticipation] = useState<TaskParticipation | null>(null);
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [wallOpen, setWallOpen] = useState(false);
+
+  useEffect(() => {
+    setAuthed(isAuthenticated());
+  }, []);
+
+  useEffect(() => {
+    if (!authed || !Number.isFinite(taskId)) return;
+    let active = true;
+    taskApi
+      .getParticipation(taskId)
+      .then((state) => {
+        if (active) setParticipation(state.participation);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [authed, taskId]);
 
   useEffect(() => {
     if (!Number.isFinite(taskId)) return;
@@ -40,6 +80,33 @@ export default function SubmitPage() {
       active = false;
     };
   }, [taskId]);
+
+  const handleJoin = () => {
+    if (!authed) {
+      triggerLoginWall({ type: 'accept', taskId });
+      setWallOpen(true);
+      return;
+    }
+    if (joining || participation) return;
+    setJoining(true);
+    setJoinError(null);
+    taskApi
+      .acceptTask(taskId)
+      .then((result) => setParticipation(result.participation))
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.code === 30002) {
+          taskApi
+            .getParticipation(taskId)
+            .then((state) => setParticipation(state.participation))
+            .catch(() => undefined);
+          return;
+        }
+        setJoinError(
+          error instanceof ApiError ? error.message : 'Could not accept this experience.',
+        );
+      })
+      .finally(() => setJoining(false));
+  };
 
   if (!Number.isFinite(taskId) || !task) {
     return (
@@ -94,11 +161,48 @@ export default function SubmitPage() {
         least 10 characters. Verification takes up to 48h.
       </p>
 
+      {/* Phase 1: 个人参与状态；提交前必须已接受该体验 */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-brand-100 bg-brand-50 px-4 py-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-brand-600">
+            Your participation
+          </p>
+          <p className="mt-1 text-sm text-ink-600">
+            {participation
+              ? PARTICIPATION_LABEL[participation.status] ?? participation.status
+              : authed
+                ? "You haven't accepted this experience yet — join before submitting proof."
+                : 'Sign in to see your own participation state.'}
+          </p>
+          {joinError && <p className="mt-1 text-xs text-review">{joinError}</p>}
+        </div>
+        {!participation && (
+          <button
+            type="button"
+            onClick={handleJoin}
+            disabled={joining}
+            className="quest-btn quest-btn-primary text-sm disabled:opacity-50"
+          >
+            {joining ? 'Joining…' : 'Accept experience →'}
+          </button>
+        )}
+      </div>
+
       <SubmissionForm
         taskId={taskId}
         taskLocation={task.location}
-        onSubmitted={() => track('submission_submitted', { task_id: taskId })}
+        onSubmitted={() => {
+          track('submission_submitted', { task_id: taskId });
+          // 提交成功后刷新参与状态，反映与 Submission 联动后的最新态。
+          if (authed) {
+            taskApi
+              .getParticipation(taskId)
+              .then((state) => setParticipation(state.participation))
+              .catch(() => undefined);
+          }
+        }}
       />
+      <LoginWall open={wallOpen} onClose={() => setWallOpen(false)} />
     </div>
   );
 }

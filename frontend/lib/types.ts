@@ -14,6 +14,15 @@ export type TaskStatus =
   | 'rejected'
   | 'cancelled';
 
+/** Phase 1: 个人参与状态，与 Task.status（公共发布状态）完全解耦 */
+export type ParticipationStatus =
+  | 'accepted'
+  | 'in_progress'
+  | 'submitted'
+  | 'completed'
+  | 'rejected'
+  | 'cancelled';
+
 export type UserStatus =
   | 'pending_verification'
   | 'active'
@@ -56,9 +65,36 @@ export interface Task {
   created_at: string;
 }
 
-/** GET /tasks/{id} 在 Task 基础上多返回剩余名额 */
+/** GET /tasks/{id} 在 Task 基础上多返回剩余名额（历史字段，不再用于判断个人参与） */
 export interface TaskDetail extends Task {
   remaining_slots: number;
+}
+
+/** Phase 1: GET /tasks/{id}/participation 与 POST /tasks/{id}/accept 的参与对象 */
+export interface TaskParticipation {
+  id: number;
+  task_id: number;
+  user_id: number;
+  status: ParticipationStatus;
+  accepted_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ParticipationState {
+  task_id: number;
+  participating: boolean;
+  participation: TaskParticipation | null;
+}
+
+export interface AcceptResult {
+  task_id: number;
+  /** Phase 1 起为个人参与状态（旧版本是 Task 全局 in_progress） */
+  status: ParticipationStatus | string;
+  deadline_at: string;
+  participation: TaskParticipation;
 }
 
 export interface PageMeta {

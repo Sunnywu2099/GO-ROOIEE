@@ -7,11 +7,25 @@ import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
 import LoginWall from '@/components/LoginWall';
 import TaskCard from '@/components/TaskCard';
-import { taskApi } from '@/lib/api';
+import { ApiError, taskApi } from '@/lib/api';
 import { track } from '@/lib/analytics';
 import { isAuthenticated, triggerLoginWall } from '@/lib/auth';
 import { QUEST_CONTENT, getQuestContent, getRelatedContent } from '@/lib/content';
-import { MOCK_TASKS, toDisplayTask, type MockTask } from '@/lib/types';
+import {
+  MOCK_TASKS,
+  toDisplayTask,
+  type MockTask,
+  type TaskParticipation,
+} from '@/lib/types';
+
+const PARTICIPATION_LABEL: Record<string, string> = {
+  accepted: 'Accepted · ready to go',
+  in_progress: 'In progress',
+  submitted: 'Proof submitted',
+  completed: 'Completed ✓',
+  rejected: 'Not approved',
+  cancelled: 'Cancelled',
+};
 
 function dueLabel(iso: string): string {
   const days = Math.max(
@@ -42,13 +56,32 @@ export default function TaskDetailPage() {
   });
   const [authed, setAuthed] = useState(false);
   const [wallOpen, setWallOpen] = useState(false);
-  const [accepted, setAccepted] = useState(false);
+  // Phase 1: 个人参与状态来自 /tasks/{id}/participation，不从 Task.status 推断。
+  const [participation, setParticipation] = useState<TaskParticipation | null>(null);
+  const [accepting, setAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     setAuthed(isAuthenticated());
   }, []);
+
+  useEffect(() => {
+    if (!authed || !Number.isFinite(taskId)) return;
+    let active = true;
+    taskApi
+      .getParticipation(taskId)
+      .then((state) => {
+        if (active) setParticipation(state.participation);
+      })
+      .catch(() => {
+        /* 接口不可用时保持未参与视图，后端唯一约束仍是最终防线 */
+      });
+    return () => {
+      active = false;
+    };
+  }, [authed, taskId]);
 
   useEffect(() => {
     if (!Number.isFinite(taskId)) return;
@@ -100,8 +133,11 @@ export default function TaskDetailPage() {
     );
   }
 
+  // 仅表示「这个公共体验是否开放加入」，与个人是否参与无关。
   const blocked = task.status !== 'open';
-  const remaining = task.max_acceptants - task.accept_count;
+  const hasJoined = participation !== null;
+  const canSubmit =
+    participation?.status === 'accepted' || participation?.status === 'in_progress';
 
   const handleAccept = () => {
     if (!authed) {
@@ -109,8 +145,35 @@ export default function TaskDetailPage() {
       setWallOpen(true);
       return;
     }
-    setAccepted(true);
+    if (accepting || hasJoined || blocked) return;
+    setAccepting(true);
+    setAcceptError(null);
+    taskApi
+      .acceptTask(task.id)
+      .then((result) => setParticipation(result.participation))
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.code === 30002) {
+          // 后端已有参与关系（并发/重复点击）：读回真实状态而不是误判。
+          taskApi
+            .getParticipation(task.id)
+            .then((state) => setParticipation(state.participation))
+            .catch(() => undefined);
+          return;
+        }
+        setAcceptError(
+          error instanceof ApiError ? error.message : 'Could not accept this quest. Try again.',
+        );
+      })
+      .finally(() => setAccepting(false));
   };
+
+  const acceptLabel = hasJoined
+    ? PARTICIPATION_LABEL[participation!.status] ?? 'Joined ✓'
+    : accepting
+      ? 'Joining…'
+      : blocked
+        ? 'Not available'
+        : 'Accept quest →';
 
   return (
     <div className="quest-container py-6">
@@ -286,20 +349,37 @@ export default function TaskDetailPage() {
             <div className="my-5 border-t border-line pt-5 text-sm text-ink-600">
               <p>📍 {task.distance_km} km away · {dueLabel(task.deadline_at)}</p>
               <p className="mt-2">⏱ {content.duration} · {content.difficulty}</p>
-              <p className="mt-2">👥 1 person · {task.accept_count} accepted</p>
-              <p className="mt-2 text-accent-600">{remaining} slot left</p>
+              <p className="mt-2">🌍 Public experience · everyone joins independently</p>
+              <p className={`mt-2 ${hasJoined ? 'font-bold text-accent-600' : 'text-ink-400'}`}>
+                {hasJoined
+                  ? `Your status: ${PARTICIPATION_LABEL[participation!.status] ?? participation!.status}`
+                  : "You haven't joined this experience yet"}
+              </p>
             </div>
+            {acceptError && (
+              <p className="mb-3 rounded-md bg-review/10 px-3 py-2 text-xs text-ink-600">
+                {acceptError}
+              </p>
+            )}
             <button
               type="button"
               onClick={handleAccept}
-              disabled={blocked || accepted}
+              disabled={blocked || hasJoined || accepting}
               className="quest-btn quest-btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {accepted ? 'Accepted ✓' : blocked ? 'Not available' : 'Accept quest →'}
+              {acceptLabel}
             </button>
+            {canSubmit && (
+              <Link
+                href={`/tasks/${task.id}/submit`}
+                className="quest-btn quest-btn-ghost mt-3 block w-full text-center"
+              >
+                Submit your proof →
+              </Link>
+            )}
             <p className="mt-3 text-center text-xs text-ink-400">
-              {accepted
-                ? 'Verifying — we will email you within 48h.'
+              {hasJoined
+                ? 'Your progress is yours alone — others can still join.'
                 : blocked
                   ? 'Check back later or explore other quests.'
                   : 'Free to join · No payment required'}
@@ -316,10 +396,10 @@ export default function TaskDetailPage() {
             <button
               type="button"
               onClick={handleAccept}
-              disabled={blocked || accepted}
+              disabled={blocked || hasJoined || accepting}
               className="quest-btn quest-btn-primary flex-1 text-sm disabled:opacity-50"
             >
-              {accepted ? 'Accepted ✓' : blocked ? 'Not available' : 'Accept quest →'}
+              {acceptLabel}
             </button>
           </div>
         </aside>

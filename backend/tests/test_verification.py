@@ -450,6 +450,11 @@ def _submit(client, headers, task_id, **overrides):
     payload.update(overrides)
     if phash:
         payload["device_signals"] = {**payload["device_signals"], "phash": phash}
+    # Phase 1: proof requires this user's participation (ignored on replay).
+    client.post(
+        f"/api/v1/tasks/{task_id}/accept",
+        headers={**headers, "Idempotency-Key": str(uuid4())},
+    )
     return client.post(
         SUBMISSIONS,
         json=payload,

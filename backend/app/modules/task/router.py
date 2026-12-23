@@ -12,6 +12,7 @@ from app.core.security import CurrentUser, get_optional_current_user
 from app.db import get_db
 from app.models.task import TaskStatus
 from app.models.user import User
+from app.modules.participation import service as participation_service
 from app.modules.task import service
 from app.schemas.task import TaskCreate, TaskDetailResponse, TaskResponse
 
@@ -69,6 +70,14 @@ def get_task(
 ) -> dict:
     task = service.get_task(db, task_id, current_user)
     return ok(TaskDetailResponse.model_validate(task).model_dump(mode="json"))
+
+
+@router.get("/tasks/{task_id}/participation")
+def get_my_participation(
+    task_id: int, current_user: CurrentUser, db: Session = Depends(get_db)
+) -> dict:
+    """Phase 1: the caller's OWN participation, independent of Task.status."""
+    return ok(participation_service.state_for(db, task_id, current_user.id))
 
 
 @router.post("/tasks/{task_id}/accept", status_code=status.HTTP_201_CREATED)

@@ -18,6 +18,7 @@ from app.models.verification import ReviewDecision, Verification, VerificationDe
 from app.modules.events import service as events_service
 from app.modules.ledger.service import post_entry
 from app.modules.notification import service as notification_service
+from app.modules.participation import service as participation_service
 from app.modules.verification.scoring import score_submission
 
 STATUS_BY_DECISION: dict[VerificationDecision, SubmissionStatus] = {
@@ -128,6 +129,13 @@ def run_scoring(db: Session, submission: Submission) -> Verification:
             memo=f"auto-approve task reward for submission #{submission.id}",
             commit=False,
         )
+    # Phase 1: participation follows the submission result in the SAME commit.
+    participation_service.apply_submission_status(
+        db,
+        participation_service.get_participation(db, submission.task_id, submission.user_id),
+        submission.status,
+        commit=False,
+    )
     db.commit()
     if decision == VerificationDecision.auto_approve:
         _after_approval(db, submission, auto=True)
@@ -268,6 +276,12 @@ def review(
         else:
             submission.status = SubmissionStatus.rejected
     submission.version += 1
+    participation_service.apply_submission_status(
+        db,
+        participation_service.get_participation(db, submission.task_id, submission.user_id),
+        submission.status,
+        commit=False,
+    )
     db.commit()
     if decision == ReviewDecision.approve:
         _after_approval(db, submission, auto=False)

@@ -18,6 +18,12 @@ from app.models.notification import (
 )
 from app.models.submission import SUBMISSION_TRANSITIONS, Submission, SubmissionStatus
 from app.models.task import TASK_TRANSITIONS, Task, TaskStatus
+from app.models.task_participation import (
+    PARTICIPATION_TRANSITIONS,
+    SUBMITTABLE_STATUSES,
+    ParticipationStatus,
+    TaskParticipation,
+)
 from app.models.user import User, UserRole, UserStatus
 from app.models.utm import UtmSession
 from app.models.verification import ReviewDecision, Verification, VerificationDecision
@@ -43,6 +49,10 @@ __all__ = [
     "TASK_TRANSITIONS",
     "Task",
     "TaskStatus",
+    "PARTICIPATION_TRANSITIONS",
+    "SUBMITTABLE_STATUSES",
+    "ParticipationStatus",
+    "TaskParticipation",
     "User",
     "UserRole",
     "UserStatus",

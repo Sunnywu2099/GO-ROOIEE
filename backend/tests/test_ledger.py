@@ -221,6 +221,11 @@ def test_m2_closure_award_then_spend_reconciles(client, db_session, make_user, n
     task.published_at = datetime.now(timezone.utc)
     db_session.commit()
 
+    # Phase 1: accept the experience before handing in proof.
+    client.post(
+        f"/api/v1/tasks/{task_id}/accept",
+        headers={**owner["headers"], "Idempotency-Key": new_key()},
+    )
     submitted = client.post(
         "/api/v1/submissions",
         json={

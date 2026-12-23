@@ -88,29 +88,48 @@ def test_create_list_detail_and_filters(client, db_session, make_user):
     assert len(before["items"]) == 1
 
 
-def test_accept_and_oversell_conflict(client, db_session, make_user):
+def test_two_users_accept_independently_and_duplicate_is_blocked(client, db_session, make_user):
+    """Phase 1: accepting writes only task_participations, never tasks."""
     publisher = make_user("owner@example.com")
-    taker = make_user("taker@example.com")
+    user_a = make_user("taker-a@example.com")
+    user_b = make_user("taker-b@example.com")
     task_id = _create_task(client, publisher["headers"])["id"]
     _open_task(db_session, task_id)
 
     first = client.post(
         f"{TASKS}/{task_id}/accept",
-        headers={**taker["headers"], "Idempotency-Key": str(uuid4())},
+        headers={**user_a["headers"], "Idempotency-Key": str(uuid4())},
     )
     assert first.status_code == 201, first.text
-    assert first.json()["data"]["status"] == "in_progress"
+    assert first.json()["data"]["status"] == "accepted"
+    assert first.json()["data"]["participation"]["status"] == "accepted"
 
     second = client.post(
         f"{TASKS}/{task_id}/accept",
-        headers={**publisher["headers"], "Idempotency-Key": str(uuid4())},
+        headers={**user_b["headers"], "Idempotency-Key": str(uuid4())},
     )
-    assert second.status_code == 409
-    assert second.json()["code"] == 30002
+    assert second.status_code == 201, second.text
 
-    detail = client.get(f"{TASKS}/{task_id}").json()["data"]
-    assert detail["accept_count"] == 1
-    assert detail["remaining_slots"] == 0
+    duplicate = client.post(
+        f"{TASKS}/{task_id}/accept",
+        headers={**user_a["headers"], "Idempotency-Key": str(uuid4())},
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["code"] == 30002
+
+    task = db_session.get(Task, task_id)
+    assert task.status == TaskStatus.open
+    assert task.accept_count == 0
+    assert task.version == 1
+
+    state_a = client.get(
+        f"{TASKS}/{task_id}/participation", headers=user_a["headers"]
+    ).json()["data"]
+    state_b = client.get(
+        f"{TASKS}/{task_id}/participation", headers=user_b["headers"]
+    ).json()["data"]
+    assert state_a["participating"] and state_b["participating"]
+    assert state_a["participation"]["id"] != state_b["participation"]["id"]
 
 
 def test_illegal_status_transition(client, make_user):
@@ -121,18 +140,23 @@ def test_illegal_status_transition(client, make_user):
         f"{TASKS}/{task_id}/accept",
         headers={**account["headers"], "Idempotency-Key": str(uuid4())},
     )
+    # Phase 1: unpublished public experience -> 30004 (not a global-state 30003).
     assert response.status_code == 422
-    assert response.json()["code"] == 30003
+    assert response.json()["code"] == 30004
 
 
-def test_stale_version_loses_optimistic_lock():
-    """CAS unit test: rowcount=0 (another writer won) must map to code 30002."""
-    user = MagicMock(email_verified=True)
-    stale_task = Task(
+def test_concurrent_duplicate_accept_maps_to_30002():
+    """Phase 1: the (task_id, user_id) unique constraint is the concurrency guard."""
+    from sqlalchemy.exc import IntegrityError
+
+    from app.modules.participation import service as participation_service
+
+    user = MagicMock(id=7, email_verified=True)
+    task = Task(
         id=1,
         creator_id=1,
         title="Concurrent task",
-        description="A stale read of an open task.",
+        description="An open task two requests race to join.",
         lat=0.0,
         lng=0.0,
         reward_points=10,
@@ -140,19 +164,17 @@ def test_stale_version_loses_optimistic_lock():
         deadline_at=datetime.now(timezone.utc) + timedelta(days=1),
         accept_count=0,
         max_acceptants=1,
-        version=7,
+        version=1,
     )
     db = MagicMock()
-    db.get.return_value = stale_task
-    db.execute.return_value = MagicMock(rowcount=0)
+    db.get.return_value = task
+    db.scalar.return_value = None  # no pre-existing participation
+    db.commit.side_effect = IntegrityError("INSERT", {}, Exception("uq_task_participations"))
 
     with pytest.raises(ApiError) as caught:
-        service.accept_task(db, user, 1)
+        participation_service.accept(db, user, 1)
     assert caught.value.code == 30002
-    # Ensure the CAS predicate really carried the stale version.
-    statement = db.execute.call_args.args[0]
-    assert "version" in str(statement.whereclause)
-    db.commit.assert_not_called()
+    db.rollback.assert_called_once()
 
 
 def test_unpublished_task_visibility_rules(client, db_session, make_user):

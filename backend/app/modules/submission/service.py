@@ -16,8 +16,10 @@ from sqlalchemy.orm import Session
 from app.core.errors import ApiError
 from app.models.submission import Submission, SubmissionStatus
 from app.models.task import Task
+from app.models.task_participation import ParticipationStatus
 from app.models.user import User
 from app.models.verification import Verification
+from app.modules.participation import service as participation_service
 from app.modules.verification import service as verification_service
 from app.schemas.submission import RetryRequest, SubmissionCreate, UploadUrlRequest
 from app.utils.exif import parse_exif
@@ -66,8 +68,10 @@ def create_submission(
     task = db.get(Task, payload.task_id)
     if task is None or task.deleted_at is not None:
         raise ApiError(30001, 404, "task not found")
-    # TODO(production): verify an acceptance record exists (task in_progress
-    # and accepted by this user) once the acceptance table lands in Sprint2+.
+    # Phase 1: proof requires THIS user's participation, never Task.status.
+    # Historic rows / old clients get an idempotent backfill from real
+    # Submission history; users with no evidence must /accept first (30005).
+    participation = participation_service.require_submittable(db, payload.task_id, user.id)
 
     history = list(
         db.scalars(
@@ -121,6 +125,10 @@ def create_submission(
         version=1,
     )
     db.add(submission)
+    # Same transaction as the submission insert: participation -> submitted.
+    participation_service.apply_transition(
+        db, participation, ParticipationStatus.submitted, commit=False
+    )
     db.commit()
 
     verification = verification_service.run_scoring(db, submission)
@@ -164,6 +172,12 @@ def retry_submission(
     submission.attempt += 1
     submission.status = SubmissionStatus.verifying
     submission.version += 1
+    participation = participation_service.get_participation(
+        db, submission.task_id, submission.user_id
+    )
+    participation_service.apply_transition(
+        db, participation, ParticipationStatus.in_progress, commit=False
+    )
     db.commit()
 
     verification = verification_service.run_scoring(db, submission)

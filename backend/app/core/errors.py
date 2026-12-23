@@ -27,6 +27,9 @@ ERROR_CATALOG: dict[int, tuple[int, str]] = {
     30002: (409, "task already accepted"),
     30003: (422, "task status does not allow this operation"),
     30004: (422, "task expired or unpublished"),
+    # Phase 1: per-user task participation
+    30005: (422, "task participation required before submitting"),
+    30006: (409, "task participation state does not allow this operation"),
     40001: (404, "submission not found"),
     40002: (422, "text content must be at least 10 characters"),
     40003: (422, "GPS distance exceeds 500m"),  # reserved; W4 uses scoring, see scoring.py L2

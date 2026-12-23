@@ -2,13 +2,14 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.deps import Pagination
 from app.core.errors import ApiError
 from app.models.task import TASK_TRANSITIONS, Task, TaskStatus
 from app.models.user import User, UserRole
+from app.modules.participation import service as participation_service
 from app.schemas.task import TaskCreate
 from app.utils.geo import parse_near, within_distance
 
@@ -104,43 +105,11 @@ def list_tasks(
 
 
 def accept_task(db: Session, user: User, task_id: int) -> dict:
-    if not user.email_verified:
-        raise ApiError(20003, 403, "email not verified")
+    """Phase 1: accept = create THIS user's TaskParticipation.
 
-    task = db.get(Task, task_id)
-    if task is None or task.deleted_at is not None:
-        raise ApiError(30001, 404, "task not found")
-
-    if task.accept_count >= task.max_acceptants:
-        raise ApiError(30002, 409, "task already accepted")
-    assert_transition(task.status, TaskStatus.in_progress)
-    if _aware(task.deadline_at) <= datetime.now(timezone.utc):
-        raise ApiError(30004, 422, "task deadline passed")
-
-    # Optimistic lock CAS: 0 affected rows means another request won the slot.
-    result = db.execute(
-        update(Task)
-        .where(
-            Task.id == task_id,
-            Task.version == task.version,
-            Task.status == TaskStatus.open,
-            Task.accept_count < Task.max_acceptants,
-            Task.deleted_at.is_(None),
-        )
-        .values(
-            accept_count=Task.accept_count + 1,
-            version=Task.version + 1,
-            status=TaskStatus.in_progress,
-        )
-    )
-    if result.rowcount != 1:
-        raise ApiError(30002, 409, "task already accepted (version conflict)")
-
-    db.commit()
-    # TODO(Sprint2): unique (task_id, user_id) acceptance/submission constraint
-    # to stop the same user taking multiple slots when max_acceptants > 1.
-    return {
-        "task_id": task_id,
-        "status": TaskStatus.in_progress.value,
-        "deadline_at": _aware(task.deadline_at),
-    }
+    Deliberately does not mutate the public ``tasks`` row (status / accept_count
+    / version). The old global CAS and ``open -> in_progress`` transition are
+    retired; the (task_id, user_id) unique constraint now guarantees that one
+    user cannot take two slots while other users remain free to join.
+    """
+    return participation_service.accept(db, user, task_id)
